@@ -141,7 +141,14 @@ class GameViewModel : ViewModel() {
     fun canUndo(): Boolean = undoStack.isNotEmpty()
 
     private fun pushUndo() {
-        undoStack.addLast(_state.value)
+        val s = _state.value
+        // Ne restaure pas une prévisualisation de mur déjà confirmée.
+        undoStack.addLast(s.copy(
+            wallMode = false,
+            previewWall = null,
+            validMoves = QuoridorRules.legalMoves(s.pawns, s.walls, s.currentPlayer),
+            toast = null
+        ))
     }
 
     /** Vérifie la victoire, sinon passe au joueur suivant et lance l'IA si besoin. */
