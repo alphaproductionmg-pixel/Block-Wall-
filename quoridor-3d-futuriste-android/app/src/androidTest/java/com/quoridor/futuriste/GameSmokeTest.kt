@@ -26,7 +26,7 @@ class GameSmokeTest {
     @Test fun soloStartsAndMoveTriggersAi() {
         startGame("1 joueur vs ordinateur")
         compose.onNodeWithTag("plateau").performTouchInput {
-            click(Offset(size.width * 0.5f, size.height * (7.5f / 9f)))
+            click(Offset(width * 0.5f, height * (7.5f / 9f)))
         }
         compose.waitUntil(10_000) {
             compose.onAllNodes(androidx.compose.ui.test.hasText("Tour de Blue Pulse · Murs illimités")).fetchSemanticsNodes().isNotEmpty()
@@ -36,7 +36,7 @@ class GameSmokeTest {
     @Test fun twoPlayersStartsAndMoves() {
         startGame("2 joueurs")
         compose.onNodeWithTag("plateau").performTouchInput {
-            click(Offset(size.width * 0.5f, size.height * (7.5f / 9f)))
+            click(Offset(width * 0.5f, height * (7.5f / 9f)))
         }
         compose.onNodeWithText("Tour de Red Magma · Murs illimités").assertIsDisplayed()
     }
