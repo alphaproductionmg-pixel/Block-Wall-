@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quoridor.futuriste.model.GameMode
 import com.quoridor.futuriste.model.GameState
@@ -141,7 +142,7 @@ fun GameScreen(
                         reduceAnimations = reduceAnimations,
                         onCellTap = viewModel::onCellTapped,
                         onWallSlotTap = viewModel::onWallSlotTapped,
-                        modifier = Modifier.size(s)
+                        modifier = Modifier.size(s).testTag("plateau")
                     )
                 }
             }

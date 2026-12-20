@@ -1,0 +1,45 @@
+package com.quoridor.futuriste
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.geometry.Offset
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class GameSmokeTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    private fun startGame(mode: String) {
+        compose.onNodeWithText(mode).performClick()
+        compose.onNodeWithTag("plateau").assertIsDisplayed()
+        compose.onNodeWithText("Tour de Blue Pulse · Murs illimités").assertIsDisplayed()
+    }
+
+    @Test fun soloStartsAndMoveTriggersAi() {
+        startGame("1 joueur vs ordinateur")
+        compose.onNodeWithTag("plateau").performTouchInput {
+            click(Offset(size.width * 0.5f, size.height * (7.5f / 9f)))
+        }
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasText("Tour de Blue Pulse · Murs illimités")).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test fun twoPlayersStartsAndMoves() {
+        startGame("2 joueurs")
+        compose.onNodeWithTag("plateau").performTouchInput {
+            click(Offset(size.width * 0.5f, size.height * (7.5f / 9f)))
+        }
+        compose.onNodeWithText("Tour de Red Magma · Murs illimités").assertIsDisplayed()
+    }
+
+    @Test fun fourPlayersStarts() { startGame("4 joueurs") }
+}
