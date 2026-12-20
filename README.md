@@ -11,3 +11,7 @@ Avec Node.js 22 : `node --test tests/rules.test.js`. GitHub Actions exécute ces
 ## Publication GitHub Pages
 
 Dans les paramètres du dépôt, sélectionner **Pages → Build and deployment → GitHub Actions**. Après fusion vers `main`, le workflow déploie la version web si les tests réussissent. Le déploiement ne se fait pas depuis une branche de travail.
+
+## Application Android
+
+Le projet natif se trouve dans [`quoridor-3d-futuriste-android/`](quoridor-3d-futuriste-android/README.md). Le workflow Android compile l'APK debug et exécute les tests Kotlin sur GitHub Actions.
