@@ -13,7 +13,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/rules.test.js
+      - run: npm ci
+      - name: Test web in Chromium
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: |
+          set -o pipefail
+          node --test tests/rules.test.js tests/browser.test.js 2>&1 | tee /tmp/web-test.log || {
+            python3 -c 'from pathlib import Path; s=Path("/tmp/web-test.log").read_text()[-10000:]; print("::error::" + s.replace("%", "%25").replace("\n", "%0A"))'
+            exit 1
+          }
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: test

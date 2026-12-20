@@ -455,13 +455,49 @@
       padding: 20px;
     }
     .modal-overlay.show { display: flex; }
+
+    /* Mise en page paysage : commandes défilables à gauche, plateau à droite. */
+    body { overflow: hidden; }
+    .app-shell { max-width: none; max-height: none; padding: 10px;
+      display: grid; grid-template-columns: minmax(225px, 1fr) minmax(0, 1fr); gap: 12px; }
+    .controls-pane { min-height: 0; overflow-y: auto; display: flex; flex-direction: column;
+      gap: 8px; padding: 2px 4px 8px 2px; }
+    .controls-pane > header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .controls-pane > header > div:last-child { display: flex; gap: 4px; }
+    .controls-pane > section { display: flex; flex-direction: column; gap: 6px; transform: none; }
+    .controls-pane > section > div:last-child { display: flex; gap: 8px; }
+    .stage-3d { min-width: 0; min-height: 0; }
+    .board-3d-wrap { width: min(100%, calc(100dvh - 30px)); max-width: 740px; flex-shrink: 0; }
+    .game-notice { margin: 0; min-height: 20px; color: #a5f3fc; font-size: 12px; font-weight: 700; }
+    .undo-button { min-height: 38px; border-radius: 10px; border: 1px solid #64748b88;
+      background: #14233a; color: #e2e8f0; font-weight: 700; cursor: pointer; }
+    .main-menu { overflow-y: auto; }
+    @media (orientation: landscape) and (max-height: 600px) {
+      .menu-card { width: min(98%, 850px); max-height: 96dvh; overflow-y: auto; padding: 10px 16px; }
+      .menu-options { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .mode-card { min-height: 70px; }
+      .menu-copy, .menu-kicker { margin: 3px 0; }
+      .menu-card h1 { font-size: 19px; }
+      .menu-foot { margin-top: 6px; }
+    }
+    .rotate-prompt { display: none; }
+    @media (orientation: portrait) and (max-width: 700px) {
+      .rotate-prompt { display: grid; place-items: center; position: fixed; inset: 0; z-index: 100;
+        padding: 30px; text-align: center; color: #e0f2fe; background: #070a13f7;
+        font: 700 20px system-ui; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
   </style>
 </head>
 <body>
   <div class="bg-cyber-grid"></div>
 
   <section id="mainMenu" class="main-menu"><div class="menu-card"><div class="menu-logo">QUORIDOR <span>3D</span></div><p class="menu-kicker">STRATÉGIE · FUTURISTE · 3D</p><h1>Choisis ton mode</h1><p class="menu-copy">Trace ta route, anticipe les coups et atteins l’autre rive.</p><div class="menu-options"><button class="mode-card solo" data-mode="ai"><span class="mode-icon">◉</span><strong>1 joueur vs ordinateur</strong><small>Affronte une IA stratégique</small><span class="mode-arrow">→</span></button><button class="mode-card" data-mode="local2"><span class="mode-icon">⚡</span><strong>2 joueurs</strong><small>Une partie en duel local</small><span class="mode-arrow">→</span></button><button class="mode-card" data-mode="local4"><span class="mode-icon">✦</span><strong>4 joueurs</strong><small>Le chaos sur le plateau</small><span class="mode-arrow">→</span></button></div><div class="menu-foot">MURS ILLIMITÉS <span>·</span> UN CHEMIN RESTE TOUJOURS OUVERT</div></div></section>
+  <div class="rotate-prompt" role="status">Tournez votre appareil pour jouer en mode paysage ↻</div>
   <main class="app-shell">
+    <div class="controls-pane">
     <!-- 1. Barre supérieure (HUD) -->
     <header class="flex items-center justify-between px-1">
       <button id="btnBack" class="hud-btn" title="Retour">
@@ -515,14 +551,6 @@
 
     <div id="extraPlayers" style="display:none;grid-template-columns:1fr 1fr;gap:6px"></div>
 
-    <!-- 3. Plateau 3D futuriste 9x9 -->
-    <section class="stage-3d">
-      <div class="board-3d-wrap">
-        <div id="boardGrid" class="board-grid"></div>
-        <div id="wallLayer" class="wall-layer"></div>
-      </div>
-    </section>
-
     <!-- 4. Zone Joueur 1 : Blue Pulse -->
     <section class="flex flex-col gap-2">
       <div id="panelBlue" class="player-card player-blue active-turn">
@@ -549,6 +577,17 @@
       </div>
 
     </section>
+    <p id="notice" class="game-notice" role="status" aria-live="polite"></p>
+    <button id="btnUndo" class="undo-button">⟲ Annuler le coup</button>
+    </div>
+    <!-- 3. Plateau 3D futuriste 9x9 -->
+    <section class="stage-3d">
+      <div class="board-3d-wrap">
+        <div id="boardGrid" class="board-grid"></div>
+        <div id="wallLayer" class="wall-layer"></div>
+      </div>
+    </section>
+
   </main>
 
   <!-- Modale de fin de partie / notification -->
@@ -586,7 +625,7 @@
       const valid=state.preview||state.wallMode?[]:moves(i);boardGrid.innerHTML='';for(let r=0;r<9;r++)for(let c=0;c<9;c++){let cell=document.createElement('div');cell.className='cell';if(valid.some(m=>m.r===r&&m.c===c)&&!state.over){cell.classList.add('valid-move');let d=document.createElement('div');d.className='valid-dot';cell.append(d);cell.onclick=()=>move(r,c)}let pi=state.pawns.findIndex(p=>p.r===r&&p.c===c);if(pi>=0){let pawn=document.createElement('div');pawn.className='pawn '+(pi===0?'pawn-blue':pi===1?'pawn-red':'');if(pi>1){pawn.style.background=pi===2?'radial-gradient(circle at 35% 30%,#fde68a,#f59e0b 58%,#78350f)':'radial-gradient(circle at 35% 30%,#e9d5ff,#9333ea 58%,#3b0764)';pawn.style.color=pi===2?'#fbbf24':'#c084fc'}pawn.innerHTML='<span>'+(pi+1)+'</span>';if(state.moveFrom&&state.moveFrom.i===pi){const unit=(boardGrid.clientWidth-32)/9+4;pawn.style.setProperty('--from-x',((state.moveFrom.c-c)*unit)+'px');pawn.style.setProperty('--from-y',((state.moveFrom.r-r)*unit)+'px');pawn.classList.add('sliding');setTimeout(()=>{if(state.moveFrom&&state.moveFrom.i===pi)state.moveFrom=null},360)}cell.append(pawn)}boardGrid.append(cell)}
       wallLayer.innerHTML='';let step=100/9;for(let r=0;r<8;r++)for(let c=0;c<8;c++){let slot=document.createElement('div');slot.className='wall-slot';slot.style.left=((c+1)*step)+'%';slot.style.top=((r+1)*step)+'%';slot.style.width='8%';slot.style.height='8%';slot.style.pointerEvents=state.wallMode?'auto':'none';slot.onclick=()=>chooseWall(r,c);wallLayer.append(slot)}for(const w of state.preview?[...state.walls,{...state.preview,preview:true}]:state.walls){let b=document.createElement('div');b.className='wall-beam '+(w.owner===0?'blue':'red')+(w.preview?' preview':'');if(w.owner>1)b.style.background=w.owner===2?'linear-gradient(90deg,#f59e0b,#fde68a,#f59e0b)':'linear-gradient(90deg,#9333ea,#e9d5ff,#9333ea)';if(w.o==='H'){b.style.left=(w.c*step+.7)+'%';b.style.top=((w.r+1)*step-.9)+'%';b.style.width=(step*2-1.4)+'%';b.style.height='2.5%'}else{b.style.left=((w.c+1)*step-.9)+'%';b.style.top=(w.r*step+.7)+'%';b.style.width='2.5%';b.style.height=(step*2-1.4)+'%'}wallLayer.append(b)}$('notice').textContent=state.over?'Partie terminée':state.preview?'Mur prêt — confirmez ou annulez':state.wallMode?'Mode mur : choisissez une intersection':`Tour de ${playerName(i)} · Murs illimités`;if(gameMode==='ai'&&i===1&&!state.over){$('notice').textContent='Ordinateur réfléchit…';scheduleAI()}}
     function setOrientation(o){if(gameMode==='ai'&&state.turn===1)return;state.orientation=o;state.wallMode=true;if(state.preview){let w={...state.preview,o};state.preview=canPlaceWall(w)?w:null}render()}
-    ['blueH','redH'].forEach(id=>$(id).onclick=()=>setOrientation('H'));['blueV','redV'].forEach(id=>$(id).onclick=()=>setOrientation('V'));document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b||+b.dataset.player!==state.turn||b.disabled)return;if(b.dataset.action==='confirm')confirmWall();else{state.preview=null;state.wallMode=false;render()}});$('btnReset').onclick=initGame;$('modalAction').onclick=initGame;$('playerCount').onchange=()=>{gameMode=$('playerCount').value==='4'?'local4':'local2';initGame()};$('btnBack').onclick=()=>{document.body.classList.remove('playing');$('mainMenu').style.display='grid'};document.querySelectorAll('.mode-card').forEach(btn=>btn.onclick=()=>{gameMode=btn.dataset.mode;if(gameMode==='local4')$('playerCount').value='4';else $('playerCount').value='2';document.body.classList.add('playing');$('mainMenu').style.display='none';initGame()});$('btnSound').onclick=()=>{soundOn=!soundOn;$('btnSound').textContent=soundOn?'🔊':'🔇';if(soundOn)playSound('move')};document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z')undo();if(e.key==='Escape'&&state.preview){state.preview=null;render()}});initGame();
+    ['blueH','redH'].forEach(id=>$(id).onclick=()=>setOrientation('H'));['blueV','redV'].forEach(id=>$(id).onclick=()=>setOrientation('V'));document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b||+b.dataset.player!==state.turn||b.disabled)return;if(b.dataset.action==='confirm')confirmWall();else{state.preview=null;state.wallMode=false;render()}});$('btnReset').onclick=initGame;$('btnUndo').onclick=undo;$('modalAction').onclick=initGame;$('playerCount').onchange=()=>{gameMode=$('playerCount').value==='4'?'local4':'local2';initGame()};$('btnBack').onclick=()=>{document.body.classList.remove('playing');$('mainMenu').style.display='grid'};document.querySelectorAll('.mode-card').forEach(btn=>btn.onclick=()=>{gameMode=btn.dataset.mode;if(gameMode==='local4')$('playerCount').value='4';else $('playerCount').value='2';document.body.classList.add('playing');$('mainMenu').style.display='none';initGame()});$('btnSound').onclick=()=>{soundOn=!soundOn;$('btnSound').textContent=soundOn?'🔊':'🔇';if(soundOn)playSound('move')};document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z')undo();if(e.key==='Escape'&&state.preview){state.preview=null;render()}});initGame();
   </script>
 </body>
 </html>
