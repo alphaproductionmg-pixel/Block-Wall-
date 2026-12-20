@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.geometry.Offset
@@ -18,7 +19,7 @@ class GameSmokeTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     private fun startGame(mode: String) {
-        compose.onNodeWithText(mode).performClick()
+        compose.onNodeWithText(mode).performScrollTo().performClick()
         compose.onNodeWithTag("plateau").assertIsDisplayed()
         compose.onNodeWithText("Tour de Blue Pulse · Murs illimités").assertIsDisplayed()
     }
@@ -46,7 +47,7 @@ class GameSmokeTest {
         compose.onNodeWithText("Mur prêt — confirmez ou annulez").assertIsDisplayed()
         compose.onNodeWithText("✓ CONFIRMER").performClick()
         compose.onNodeWithText("Tour de Blue Pulse · Murs illimités").assertIsDisplayed()
-        compose.onNodeWithText("⟲  ANNULER LE COUP").performClick()
+        compose.onNodeWithText("⟲  ANNULER LE COUP").performScrollTo().performClick()
         compose.onNodeWithText("Tour de Red Magma · Murs illimités").assertIsDisplayed()
     }
 

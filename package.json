@@ -1,0 +1,6 @@
+{
+  "name": "block-wall-web-tests",
+  "private": true,
+  "scripts": {"test": "node --test tests/rules.test.js", "test:browser": "node --test tests/browser.test.js"},
+  "devDependencies": {"playwright": "1.55.0"}
+}

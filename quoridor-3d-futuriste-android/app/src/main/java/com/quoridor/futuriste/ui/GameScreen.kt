@@ -7,12 +7,15 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -68,151 +71,69 @@ fun GameScreen(
     var soundOn by remember { mutableStateOf(true) }
 
     SciFiBackground {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        // Colonne de commandes à gauche ; plateau carré maximal à droite.
+        Row(
+            modifier = Modifier.fillMaxSize().padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // ---- Barre supérieure (HUD) ----
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier.weight(1f).fillMaxHeight()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                HudButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = TextPrimary)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    HudButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = TextPrimary)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("QUORIDOR 3D", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 15.sp)
+                        Text(modeLabel(state.mode), color = NeonBlue, fontSize = 8.sp)
+                    }
+                    HudButton(onClick = {
+                        soundOn = !soundOn
+                        viewModel.sound.enabled = soundOn
+                        if (soundOn) viewModel.sound.playMove()
+                    }) {
+                        Icon(if (soundOn) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff,
+                            contentDescription = "Son", tint = TextPrimary)
+                    }
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        "QUORIDOR 3D",
-                        color = TextPrimary,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 15.sp,
-                        letterSpacing = 2.sp
-                    )
-                    Text(
-                        modeLabel(state.mode),
-                        color = NeonBlue,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 8.sp,
-                        letterSpacing = 1.5.sp
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (state.aiThinking) {
+                        CircularProgressIndicator(color = NeonBlue, strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
+                    }
+                    Text(noticeText(state), color = if (state.toast != null) Color(0xFFFB7185) else TextMuted,
+                        fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp))
                 }
-                HudButton(onClick = {
-                    soundOn = !soundOn
-                    viewModel.sound.enabled = soundOn
-                    if (soundOn) viewModel.sound.playMove()
-                }) {
-                    Icon(
-                        if (soundOn) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff,
-                        contentDescription = "Son",
-                        tint = TextPrimary
-                    )
+                Text((0 until state.playerCount).joinToString("  ·  ") { playerDisplayName(state, it) },
+                    color = TextMuted, fontSize = 10.sp, maxLines = 2)
+                PlayerPanelFor(index = state.currentPlayer, state = state, viewModel = viewModel,
+                    modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    NeonButton(text = "⟲  ANNULER LE COUP", onClick = viewModel::undo,
+                        enabled = viewModel.canUndo(), fill = Color(0xFF1E293B), edge = Color(0xFF020617),
+                        content = TextMuted, modifier = Modifier.weight(1f), fontSize = 10.sp)
+                    NeonButton(text = "✦  NOUVELLE PARTIE", onClick = { viewModel.newGame(state.mode) },
+                        enabled = true, fill = AccentGreenDark, edge = AccentGreenShadow,
+                        content = Color(0xFFECFDF5), modifier = Modifier.weight(1f), fontSize = 10.sp)
                 }
             }
-
-            // ---- Joueur du haut (Red) : retourné à 180° en duel, comme le prototype ----
-            PlayerPanelFor(
-                index = 1,
-                state = state,
-                viewModel = viewModel,
-                modifier = Modifier
-                    .fillMaxWidth()
-
-            )
-
-            // Les panneaux supplémentaires restent lisibles sur téléphone.
-            if (state.playerCount == 4) {
-                PlayerPanelFor(index = 2, state = state, viewModel = viewModel, modifier = Modifier.fillMaxWidth())
-                PlayerPanelFor(index = 3, state = state, viewModel = viewModel, modifier = Modifier.fillMaxWidth())
-            }
-
-            // ---- Plateau (aussi grand que possible, carré) ----
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
+            Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                 BoxWithConstraints {
-                    val s = minOf(maxWidth, maxHeight)
-                    BoardCanvas(
-                        state = state,
-                        reduceAnimations = reduceAnimations,
-                        onCellTap = viewModel::onCellTapped,
-                        onWallSlotTap = viewModel::onWallSlotTapped,
-                        modifier = Modifier.size(s).testTag("plateau")
-                    )
+                    val side = minOf(maxWidth, maxHeight)
+                    BoardCanvas(state = state, reduceAnimations = reduceAnimations,
+                        onCellTap = viewModel::onCellTapped, onWallSlotTap = viewModel::onWallSlotTapped,
+                        modifier = Modifier.size(side).testTag("plateau"))
                 }
-            }
-
-            // ---- Joueur du bas (Blue) ----
-            PlayerPanelFor(
-                index = 0,
-                state = state,
-                viewModel = viewModel,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            // ---- Message d'état ----
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (state.aiThinking) {
-                    CircularProgressIndicator(
-                        color = NeonBlue,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
-                Text(
-                    noticeText(state),
-                    color = if (state.toast != null) Color(0xFFFB7185) else TextMuted,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
-            }
-
-            // ---- Annuler / Nouvelle partie ----
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                NeonButton(
-                    text = "⟲  ANNULER LE COUP",
-                    onClick = viewModel::undo,
-                    enabled = viewModel.canUndo(),
-                    fill = Color(0xFF1E293B),
-                    edge = Color(0xFF020617),
-                    content = TextMuted,
-                    modifier = Modifier.weight(1f),
-                    fontSize = 11.sp
-                )
-                NeonButton(
-                    text = "✦  NOUVELLE PARTIE",
-                    onClick = { viewModel.newGame(state.mode) },
-                    enabled = true,
-                    fill = AccentGreenDark,
-                    edge = AccentGreenShadow,
-                    content = Color(0xFFECFDF5),
-                    modifier = Modifier.weight(1f),
-                    fontSize = 11.sp
-                )
             }
         }
-
-        // ---- Overlay de victoire ----
         state.winner?.let { winnerIndex ->
-            VictoryOverlay(
-                winner = Players.info(winnerIndex),
-                reduceAnimations = reduceAnimations,
-                onNewGame = { viewModel.newGame(state.mode) }
-            )
+            VictoryOverlay(winner = Players.info(winnerIndex), reduceAnimations = reduceAnimations,
+                onNewGame = { viewModel.newGame(state.mode) })
         }
     }
 }
