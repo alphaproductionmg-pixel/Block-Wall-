@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mode classique — Quoridor 3D Futuriste</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Reset et fond sci-fi */
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      font-family: 'Inter', sans-serif;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 59, 92, 0.14) 0%, transparent 38%),
+        radial-gradient(circle at 50% 100%, rgba(0, 212, 255, 0.16) 0%, transparent 40%),
+        linear-gradient(180deg, #070a13 0%, #0b1120 45%, #070a13 100%);
+      color: #f1f5f9;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    body.light-ambient {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 70, 100, 0.22) 0%, transparent 42%),
+        radial-gradient(circle at 50% 100%, rgba(0, 212, 255, 0.24) 0%, transparent 44%),
+        linear-gradient(180deg, #11182c 0%, #192440 50%, #11182c 100%);
+    }
+
+    .extra-player { min-height:42px; border-radius:12px; padding:6px 9px; display:flex; align-items:center; justify-content:space-between; font-size:11px; font-weight:800; background:rgba(15,23,42,.82); border:1px solid var(--pc); box-shadow:0 0 12px color-mix(in srgb,var(--pc) 35%,transparent); }
+    .player-actions { display:flex; gap:6px; margin:3px 0 2px; }
+    .mini-action { flex:1; min-height:30px; border-radius:9px; padding:5px 7px; color:#eafaff; background:linear-gradient(180deg,#12243a,#0b1424); border:1px solid #64748b66; font-size:10px; font-weight:850; letter-spacing:.04em; box-shadow:0 3px 0 #030712; cursor:pointer; }
+    .mini-action.confirm { border-color:#34d39988; color:#a7f3d0; }
+    .mini-action.cancel { border-color:#fb718588; color:#fecdd3; }
+    .mini-action:disabled { opacity:.35; filter:grayscale(.6); cursor:not-allowed; }
+    .extra-player { display:flex; flex-direction:column; gap:5px; align-items:stretch; min-width:0; }
+    .extra-player .player-actions { margin:0; }
+    .main-menu { position:fixed; inset:0; z-index:40; display:grid; place-items:center; padding:18px; background:radial-gradient(ellipse at 50% 15%,#183b54a8,transparent 52%),#060a13ed; backdrop-filter:blur(12px); }
+    body.playing .main-menu { display:none; } body:not(.playing) .app-shell { visibility:hidden; }
+    .menu-card { width:min(100%,430px); padding:30px 24px 22px; border:1px solid #38bdf855; border-radius:24px; background:linear-gradient(155deg,#101d31ef,#090f1cf5); box-shadow:0 25px 70px #000b,inset 0 1px #ffffff18,0 0 38px #00d4ff18; text-align:center; }
+    .menu-logo { font:900 20px Orbitron,system-ui; letter-spacing:.12em; text-shadow:0 0 16px #38bdf899; } .menu-logo span { color:#00d4ff; }
+    .menu-kicker { margin:10px 0 8px; color:#68dbf4; font:700 9px Orbitron,system-ui; letter-spacing:.2em; }
+    .menu-card h1 { margin:0; font:800 27px Orbitron,system-ui; } .menu-copy { color:#9fb2c9; font-size:12px; margin:10px 0 20px; }
+    .menu-options { display:grid; gap:10px; }
+    .mode-card { position:relative; min-height:68px; display:grid; grid-template-columns:42px 1fr 20px; grid-template-rows:1fr 1fr; column-gap:10px; align-items:center; text-align:left; padding:10px 13px; border-radius:14px; border:1px solid #64748b55; background:linear-gradient(110deg,#14233a,#0d1728); color:#eef8ff; cursor:pointer; transition:.18s; }
+    .mode-card:hover { transform:translateY(-2px); border-color:#38bdf8; box-shadow:0 0 18px #00d4ff30; } .mode-card.solo { border-color:#00d4ff7a; background:linear-gradient(110deg,#12394a,#10172b); }
+    .mode-icon { grid-row:1 / 3; width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#00d4ff1b;color:#62e5ff;font-size:21px; } .mode-card strong { align-self:end;font-size:13px; } .mode-card small { align-self:start;color:#92a8c1;font-size:10px; } .mode-arrow { grid-column:3;grid-row:1 / 3;color:#6ddcf4;font-size:20px; }
+    .menu-foot { margin-top:18px;color:#72869e;font:700 8px Orbitron,system-ui;letter-spacing:.1em; } .menu-foot span { color:#00d4ff;margin:0 5px; }
+    @media(max-height:620px){.menu-card{padding:18px}.menu-copy{margin:6px 0 12px}.mode-card{min-height:56px}.menu-foot{margin-top:12px}}
+    .font-sci { font-family: 'Orbitron', sans-serif; }
+    /* Fallbacks locaux : cadres et jetons restent visibles même si les polices/CDN ne chargent pas */
+    .player-card { min-height:56px; background-clip:padding-box; }
+    .player-card > div:first-child { display:flex; align-items:center; gap:10px; }
+    .player-card > div:first-child > div:first-child { width:34px; height:34px; flex:0 0 34px; border-radius:10px; border:1px solid #ffffff75; box-shadow:0 0 14px currentColor,inset 0 1px 3px #ffffff88; }
+    #boardGrid > .cell { min-width:0; min-height:0; overflow:visible; }
+    #boardGrid .pawn { display:flex !important; width:78%; height:78%; min-width:15px; min-height:15px; align-items:center; justify-content:center; border:2px solid #ffffffb5; border-radius:50%; z-index:25; opacity:1; visibility:visible; }
+    #boardGrid .pawn span { display:block; color:#fff; font-weight:900; text-shadow:0 1px 4px #000; }
+    .board-3d-wrap { border:2px solid rgba(56,189,248,.72); }
+    @keyframes pawnSlide { from { transform:translate3d(var(--from-x),var(--from-y),14px) scale(.88); } to { transform:translate3d(0,0,14px) scale(1); } }
+    #boardGrid .pawn.sliding { animation:pawnSlide .34s cubic-bezier(.2,.8,.25,1) both; }
+    @media(max-height:700px){ .app-shell{gap:4px;padding-top:6px;padding-bottom:6px}.board-3d-wrap{width:min(86vw,calc(100dvh - 330px),430px)} }
+
+    /* Grille de fond holographique subtile */
+    .bg-cyber-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Conteneur mobile principal */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 520px;
+      height: 100dvh;
+      max-height: 920px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 12px 12px;
+      gap: 6px;
+    }
+
+    /* Effet glassmorphism futuriste */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      box-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .hud-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: rgba(18, 28, 48, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #e2e8f0;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12);
+      transition: all 0.18s ease;
+    }
+    .hud-btn:active { transform: translateY(2px) scale(0.95); }
+
+    /* Panneaux joueurs */
+    .player-card {
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .player-red {
+      background: linear-gradient(135deg, rgba(60, 14, 24, 0.82), rgba(20, 12, 24, 0.88));
+      border: 1px solid rgba(255, 59, 92, 0.38);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+    .player-red.active-turn {
+      border-color: #ff4566;
+      box-shadow:
+        0 0 20px rgba(255, 59, 92, 0.45),
+        inset 0 0 16px rgba(255, 59, 92, 0.2);
+    }
+
+    .player-blue {
+      background: linear-gradient(135deg, rgba(10, 34, 62, 0.85), rgba(12, 20, 36, 0.9));
+      border: 1px solid rgba(0, 212, 255, 0.38);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+    .player-blue.active-turn {
+      border-color: #00d4ff;
+      box-shadow:
+        0 0 20px rgba(0, 212, 255, 0.45),
+        inset 0 0 16px rgba(0, 212, 255, 0.2);
+    }
+
+    /* Barres d'énergie (murs restants) */
+    .energy-bar {
+      width: 4px;
+      height: 14px;
+      border-radius: 2px;
+      transition: all 0.25s ease;
+    }
+    .energy-bar.red {
+      background: #ff4769;
+      box-shadow: 0 0 8px #ff4769;
+    }
+    .energy-bar.blue {
+      background: #00d4ff;
+      box-shadow: 0 0 8px #00d4ff;
+    }
+    .energy-bar.empty {
+      background: rgba(148, 163, 184, 0.16);
+      box-shadow: none;
+    }
+
+    /* Boutons d'orientation */
+    .orient-btn {
+      flex: 1;
+      height: 36px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(15, 25, 44, 0.78);
+      border: 1px solid rgba(100, 116, 139, 0.35);
+      color: #cbd5e1;
+      box-shadow: 0 4px 0 rgba(4, 8, 18, 0.9), inset 0 1px 0 rgba(255,255,255,0.08);
+      transition: all 0.15s ease;
+    }
+    .orient-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(4, 8, 18, 0.9); }
+
+    .orient-btn.selected-blue {
+      background: linear-gradient(180deg, rgba(14, 116, 168, 0.65), rgba(8, 60, 96, 0.85));
+      border-color: #38bdf8;
+      color: #e0f2fe;
+      box-shadow: 0 0 14px rgba(0, 212, 255, 0.38), 0 4px 0 #072940, inset 0 1px 0 rgba(255,255,255,0.25);
+    }
+    .orient-btn.selected-red {
+      background: linear-gradient(180deg, rgba(190, 24, 60, 0.65), rgba(95, 16, 36, 0.85));
+      border-color: #fb7185;
+      color: #ffe4e6;
+      box-shadow: 0 0 14px rgba(255, 59, 92, 0.38), 0 4px 0 #3f0a17, inset 0 1px 0 rgba(255,255,255,0.25);
+    }
+
+    /* Boutons d'action 3D en bas */
+    .btn-confirm {
+      flex: 1.1;
+      height: 44px;
+      border-radius: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      font-size: 13px;
+      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+      color: #ecfdf5;
+      border: 1px solid #34d399;
+      box-shadow: 0 5px 0 #064e3b, 0 0 22px rgba(16, 185, 129, 0.45), inset 0 1px 0 rgba(255,255,255,0.35);
+      transition: all 0.14s ease;
+    }
+    .btn-confirm:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #064e3b, 0 0 12px rgba(16, 185, 129, 0.35);
+    }
+    .btn-confirm:disabled {
+      opacity: 0.42;
+      filter: grayscale(0.45);
+      box-shadow: 0 4px 0 #0f172a;
+      cursor: not-allowed;
+    }
+
+    .btn-cancel {
+      flex: 0.9;
+      height: 44px;
+      border-radius: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      font-size: 13px;
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.92));
+      color: #94a3b8;
+      border: 1px solid rgba(100, 116, 139, 0.35);
+      box-shadow: 0 5px 0 #020617, inset 0 1px 0 rgba(255,255,255,0.08);
+      transition: all 0.14s ease;
+    }
+    .btn-cancel:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #020617; }
+    .btn-cancel:disabled { opacity: 0.45; }
+
+    /* Scène 3D du plateau */
+    .stage-3d {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1000px;
+      min-height: 0;
+    }
+
+    .board-3d-wrap {
+      width: min(94vw, 430px);
+      aspect-ratio: 1 / 1;
+      transform: rotateX(0deg);
+      transform-style: preserve-3d;
+      position: relative;
+      border-radius: 18px;
+      padding: 8px;
+      background: linear-gradient(145deg, #162238 0%, #0b1220 60%, #070b14 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.4);
+      box-shadow:
+        0 18px 0 #050811,
+        0 20px 2px rgba(0, 212, 255, 0.2),
+        0 30px 44px rgba(0, 0, 0, 0.85),
+        inset 0 0 24px rgba(0, 212, 255, 0.14);
+      transition: transform 0.35s ease;
+    }
+
+    /* Tranche latérale biseautée façon socle 3D */
+    .board-3d-wrap::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+    }
+
+    .board-grid {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      grid-template-rows: repeat(9, 1fr);
+      gap: 4px;
+      transform-style: preserve-3d;
+    }
+
+    /* Cases en relief 3D */
+    .cell {
+      position: relative;
+      border-radius: 6px;
+      background: linear-gradient(160deg, #1a2842 0%, #10192c 100%);
+      border: 1px solid rgba(71, 85, 105, 0.45);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 2px 3px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .cell:hover {
+      border-color: rgba(56, 189, 248, 0.6);
+      background: linear-gradient(160deg, #213456 0%, #132038 100%);
+    }
+
+    /* Cases valides (points verts holographiques pulsants) */
+    .cell.valid-move {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.72);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.35), inset 0 0 8px rgba(16, 185, 129, 0.25);
+    }
+    .valid-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      background: #34d399;
+      box-shadow: 0 0 10px #34d399, 0 0 18px #10b981;
+      animation: pulseDot 1.3s infinite ease-in-out;
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(0.9); opacity: 0.75; }
+      50% { transform: scale(1.25); opacity: 1; }
+    }
+
+    /* Pions 3D cylindriques holographiques */
+    .pawn {
+      position: relative;
+      width: 78%;
+      height: 78%;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 13px;
+      color: #ffffff;
+      transform: translateZ(14px);
+      z-index: 20;
+      transition: all 0.22s ease;
+    }
+    .pawn::before {
+      content: '';
+      position: absolute;
+      inset: -5px;
+      border-radius: 9999px;
+      border: 2px dashed currentColor;
+      animation: spinRing 6s linear infinite;
+      opacity: 0.85;
+    }
+    @keyframes spinRing {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .pawn-red {
+      color: #ff4769;
+      background: radial-gradient(circle at 35% 30%, #ff859d 0%, #e11d48 58%, #881337 100%);
+      box-shadow: 0 5px 0 #4c0519, 0 0 18px rgba(255, 59, 92, 0.85), inset 0 2px 4px rgba(255,255,255,0.45);
+    }
+    .pawn-red span { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+
+    .pawn-blue {
+      color: #00d4ff;
+      background: radial-gradient(circle at 35% 30%, #7dd3fc 0%, #0284c7 58%, #0c4a6e 100%);
+      box-shadow: 0 5px 0 #082f49, 0 0 18px rgba(0, 212, 255, 0.85), inset 0 2px 4px rgba(255,255,255,0.45);
+    }
+    .pawn-blue span { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+
+    /* Murs 3D néon extrudés */
+    .wall-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      transform-style: preserve-3d;
+      z-index: 15;
+    }
+
+    .wall-beam {
+      position: absolute;
+      border-radius: 4px;
+      transform: translateZ(10px);
+      transition: all 0.2s ease;
+    }
+    .wall-beam.red {
+      background: linear-gradient(90deg, #ff2a55, #ff6b8b, #ff2a55);
+      box-shadow: 0 3px 0 #7f1027, 0 0 14px rgba(255, 59, 92, 0.9), 0 0 22px rgba(255, 59, 92, 0.55);
+    }
+    .wall-beam.blue {
+      background: linear-gradient(90deg, #00b8ff, #7ce8ff, #00b8ff);
+      box-shadow: 0 3px 0 #064e70, 0 0 14px rgba(0, 212, 255, 0.9), 0 0 22px rgba(0, 212, 255, 0.55);
+    }
+
+    /* Prévisualisation fantôme du mur + coche verte */
+    .wall-beam.preview {
+      opacity: 0.75;
+      border: 1px dashed #ffffff;
+      animation: glowPreview 1s infinite alternate ease-in-out;
+    }
+    @keyframes glowPreview {
+      from { opacity: 0.55; }
+      to { opacity: 0.95; }
+    }
+    .wall-check {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #10b981;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 12px #34d399;
+      transform: translate(-50%, -140%) translateZ(20px);
+      z-index: 30;
+    }
+
+    /* Zones cliquables invisibles aux intersections pour placer les murs */
+    .wall-slot {
+      position: absolute;
+      width: 14%;
+      height: 14%;
+      transform: translate(-50%, -50%) translateZ(6px);
+      pointer-events: auto;
+      cursor: pointer;
+      border-radius: 9999px;
+    }
+
+    /* Modale de victoire / message sans alert() */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 7, 18, 0.8);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 20px;
+    }
+    .modal-overlay.show { display: flex; }
+  </style>
+</head>
+<body>
+  <div class="bg-cyber-grid"></div>
+
+  <section id="mainMenu" class="main-menu"><div class="menu-card"><div class="menu-logo">QUORIDOR <span>3D</span></div><p class="menu-kicker">STRATÉGIE · FUTURISTE · 3D</p><h1>Choisis ton mode</h1><p class="menu-copy">Trace ta route, anticipe les coups et atteins l’autre rive.</p><div class="menu-options"><button class="mode-card solo" data-mode="ai"><span class="mode-icon">◉</span><strong>1 joueur vs ordinateur</strong><small>Affronte une IA stratégique</small><span class="mode-arrow">→</span></button><button class="mode-card" data-mode="local2"><span class="mode-icon">⚡</span><strong>2 joueurs</strong><small>Une partie en duel local</small><span class="mode-arrow">→</span></button><button class="mode-card" data-mode="local4"><span class="mode-icon">✦</span><strong>4 joueurs</strong><small>Le chaos sur le plateau</small><span class="mode-arrow">→</span></button></div><div class="menu-foot">MURS ILLIMITÉS <span>·</span> UN CHEMIN RESTE TOUJOURS OUVERT</div></div></section>
+  <main class="app-shell">
+    <!-- 1. Barre supérieure (HUD) -->
+    <header class="flex items-center justify-between px-1">
+      <button id="btnBack" class="hud-btn" title="Retour">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+      </button>
+
+      <div style="display:flex;align-items:center;gap:8px"><h1 class="font-sci text-sm sm:text-base font-bold tracking-wider text-white drop-shadow-[0_0_10px_rgba(56,189,248,0.5)]">Mode classique</h1><select id="playerCount" class="hud-btn" style="width:auto;height:34px;padding:0 7px;font-size:10px"><option value="2">2 JOUEURS</option><option value="4">4 JOUEURS</option></select></div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnSound" class="hud-btn" title="Activer ou couper le son" aria-label="Son">🔊</button>
+        <button id="btnTheme" class="hud-btn" title="Luminosité">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        </button>
+        <button id="btnReset" class="hud-btn" title="Réinitialiser">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. Zone Joueur 2 : Red Magma (retournée à 180°) -->
+    <section class="flex flex-col gap-2 rotate-180">
+      <div id="panelRed" class="player-card player-red">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-rose-500 to-red-700 flex items-center justify-center font-sci font-black text-white shadow-[0_0_12px_rgba(255,59,92,0.8)]">
+            R
+          </div>
+          <span class="font-bold text-sm text-rose-50 tracking-wide">Red Magma</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div id="redBars" class="flex items-center gap-[3px]"></div>
+          <span id="redCount" class="font-sci font-bold text-sm text-rose-300 w-5 text-right">10</span>
+        </div>
+      </div>
+
+      <div class="player-actions" id="redActions"></div>
+      <div class="flex items-center gap-2.5">
+        <button id="redH" class="orient-btn">
+          <span class="inline-block w-3.5 h-[3px] rounded bg-current"></span> Horizontal
+        </button>
+        <button id="redV" class="orient-btn">
+          <span class="inline-block w-[3px] h-3.5 rounded bg-current"></span> Vertical
+        </button>
+      </div>
+    </section>
+
+    <div id="extraPlayers" style="display:none;grid-template-columns:1fr 1fr;gap:6px"></div>
+
+    <!-- 3. Plateau 3D futuriste 9x9 -->
+    <section class="stage-3d">
+      <div class="board-3d-wrap">
+        <div id="boardGrid" class="board-grid"></div>
+        <div id="wallLayer" class="wall-layer"></div>
+      </div>
+    </section>
+
+    <!-- 4. Zone Joueur 1 : Blue Pulse -->
+    <section class="flex flex-col gap-2">
+      <div id="panelBlue" class="player-card player-blue active-turn">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-sky-700 flex items-center justify-center font-sci font-black text-white shadow-[0_0_12px_rgba(0,212,255,0.8)]">
+            B
+          </div>
+          <span class="font-bold text-sm text-cyan-50 tracking-wide">Blue Pulse</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div id="blueBars" class="flex items-center gap-[3px]"></div>
+          <span id="blueCount" class="font-sci font-bold text-sm text-cyan-300 w-5 text-right">10</span>
+        </div>
+      </div>
+
+      <div class="player-actions" id="blueActions"></div>
+      <div class="flex items-center gap-2.5">
+        <button id="blueH" class="orient-btn">
+          <span class="inline-block w-3.5 h-[3px] rounded bg-current"></span> Horizontal
+        </button>
+        <button id="blueV" class="orient-btn">
+          <span class="inline-block w-[3px] h-3.5 rounded bg-current"></span> Vertical
+        </button>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Modale de fin de partie / notification -->
+  <div id="modalOverlay" class="modal-overlay">
+    <div class="glass-panel rounded-2xl p-6 max-w-xs w-full text-center border border-cyan-400/40">
+      <h2 id="modalTitle" class="font-sci text-xl font-black mb-2 text-cyan-300">VICTOIRE</h2>
+      <p id="modalMsg" class="text-sm text-slate-200 mb-5"></p>
+      <button id="modalAction" class="btn-confirm w-full">NOUVELLE PARTIE</button>
+    </div>
+  </div>
+
+  <script>
+    const SIZE=9, COLORS=['blue','red','gold','violet'], NAMES=['Blue Pulse','Red Magma','Solar Flare','Violet Nova'], GOALS=['le haut','le bas','la gauche','la droite'];let gameMode='local2';const playerName=i=>gameMode==='ai'&&i===1?'Ordinateur':NAMES[i];
+    const $=id=>document.getElementById(id); let state={},soundOn=true,audioCtx=null;
+    const boardGrid=$('boardGrid'),wallLayer=$('wallLayer');
+    function initGame(){const count=gameMode==='ai'?2:+$('playerCount').value;state={count,turn:0,pawns:[{r:8,c:4},{r:0,c:4}],walls:[],preview:null,orientation:'H',wallMode:false,over:false,undo:[]};if(count===4)state.pawns.push({r:4,c:0},{r:4,c:8});$('modalOverlay').classList.remove('show');render()}
+    function blocked(r,c,nr,nc,extra=null){if(nr<0||nr>=9||nc<0||nc>=9)return true;const hit=w=>nr===r?(w.o==='V'&&w.c===Math.min(c,nc)&&(w.r===r||w.r===r-1)):(w.o==='H'&&w.r===Math.min(r,nr)&&(w.c===c||w.c===c-1));return state.walls.some(hit)||(extra&&hit(extra))}
+    function moves(i){const p=state.pawns[i],out=[];for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){let r=p.r+dr,c=p.c+dc;if(r<0||r>8||c<0||c>8||blocked(p.r,p.c,r,c))continue;let j=state.pawns.findIndex((q,k)=>k!==i&&q.r===r&&q.c===c);if(j<0){out.push({r,c});continue}let jr=r+dr,jc=c+dc;if(jr>=0&&jr<9&&jc>=0&&jc<9&&!blocked(r,c,jr,jc)&&!state.pawns.some((q,k)=>k!==i&&k!==j&&q.r===jr&&q.c===jc)){out.push({r:jr,c:jc});continue}for(const [sr,sc] of [[dc,dr],[-dc,-dr]]){let ar=r+sr,ac=c+sc;if(ar>=0&&ar<9&&ac>=0&&ac<9&&!blocked(r,c,ar,ac)&&!state.pawns.some((q,k)=>k!==i&&q.r===ar&&q.c===ac))out.push({r:ar,c:ac})}}return out}
+    function goal(p,i){return i===0?p.r===0:i===1?p.r===8:i===2?p.c===8:p.c===0}
+    function pathExists(i,w){let start=state.pawns[i],q=[start],seen=new Set([start.r+','+start.c]);while(q.length){let p=q.shift();if(goal(p,i))return true;for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){let r=p.r+dr,c=p.c+dc;if(r<0||r>=9||c<0||c>=9||blocked(p.r,p.c,r,c,w))continue;let k=r+','+c;if(!seen.has(k)){seen.add(k);q.push({r,c})}}}return false}
+    function canPlaceWall(w){if(w.r<0||w.c<0||w.r>7||w.c>7)return false;if(state.walls.some(x=>x.r===w.r&&x.c===w.c))return false;if(w.o==='H'&&state.walls.some(x=>x.o==='H'&&x.r===w.r&&Math.abs(x.c-w.c)===1))return false;if(w.o==='V'&&state.walls.some(x=>x.o==='V'&&x.c===w.c&&Math.abs(x.r-w.r)===1))return false;return state.pawns.every((_,i)=>pathExists(i,w))}
+    function save(){state.undo.push(JSON.stringify({pawns:state.pawns,walls:state.walls,turn:state.turn,over:state.over}));}
+    function move(r,c,fromAI=false){if(state.over||state.preview||state.wallMode||(gameMode==='ai'&&state.turn===1&&!fromAI)||!moves(state.turn).some(m=>m.r===r&&m.c===c))return;save();playSound('move');state.moveFrom={i:state.turn,r:state.pawns[state.turn].r,c:state.pawns[state.turn].c};state.pawns[state.turn]={r,c};if(goal(state.pawns[state.turn],state.turn)){state.over=true;playSound('win');render();$('modalTitle').textContent=playerName(state.turn).toUpperCase()+' GAGNE !';$('modalMsg').textContent=playerName(state.turn)+' a atteint '+GOALS[state.turn]+'.';$('modalOverlay').classList.add('show');return}state.turn=(state.turn+1)%state.count;render();scheduleAI()}
+    function distanceToGoal(start,i,extra=null){const q=[{...start,d:0}],seen=new Set([start.r+','+start.c]);while(q.length){const p=q.shift();if(goal(p,i))return p.d;for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){const r=p.r+dr,c=p.c+dc,k=r+','+c;if(r<0||r>8||c<0||c>8||seen.has(k)||blocked(p.r,p.c,r,c,extra))continue;seen.add(k);q.push({r,c,d:p.d+1})}}return 99}
+    function scheduleAI(){if(gameMode==='ai'&&state.turn===1&&!state.over&&!state.aiQueued){state.aiQueued=true;setTimeout(()=>{state.aiQueued=false;aiMove()},650)}}
+    function aiMove(){if(gameMode!=='ai'||state.turn!==1||state.over)return;const humanDist=distanceToGoal(state.pawns[0],0),aiDist=distanceToGoal(state.pawns[1],1);if(humanDist<=2){let choice=null,impact=0;for(let r=0;r<8;r++)for(let c=0;c<8;c++)for(const o of ['H','V']){const w={r,c,o,owner:1};if(!canPlaceWall(w))continue;const delay=distanceToGoal(state.pawns[0],0,w)-humanDist,own=distanceToGoal(state.pawns[1],1,w);if(delay>impact&&delay>=2&&own<=aiDist+1){choice=w;impact=delay}}if(choice){save();playSound('wall');state.walls.push(choice);state.turn=0;render();return}}const options=moves(1);if(!options.length)return;options.sort((a,b)=>distanceToGoal(a,1)-distanceToGoal(b,1));const best=options.filter(p=>distanceToGoal(p,1)===distanceToGoal(options[0],1));if(best.length){const pick=best[Math.floor(Math.random()*best.length)];move(pick.r,pick.c,true)}}
+    function chooseWall(r,c){if(state.over||!state.wallMode)return;const w={r,c,o:state.orientation,owner:state.turn};if(!canPlaceWall(w)){toast('Placement impossible : chaque joueur doit garder un chemin libre.');return}state.preview=w;render()}
+    function confirmWall(){if(!state.preview)return;save();playSound('wall');state.walls.push(state.preview);state.preview=null;state.wallMode=false;state.turn=(state.turn+1)%state.count;render();scheduleAI()}
+    function undo(){if(!state.undo.length){toast('Aucun coup à annuler.');return}const old=JSON.parse(state.undo.pop());Object.assign(state,old);state.preview=null;$('modalOverlay').classList.remove('show');render()}
+    function playSound(type){if(!soundOn)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const seq=type==='win'?[523,659,784,1047]:type==='wall'?[240,360]:[420,620];seq.forEach((hz,k)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type==='wall'?'triangle':'sine';o.frequency.value=hz;g.gain.setValueAtTime(.0001,audioCtx.currentTime+k*.09);g.gain.exponentialRampToValueAtTime(type==='win'?.12:.055,audioCtx.currentTime+k*.09+.015);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+k*.09+.15);o.connect(g);g.connect(audioCtx.destination);o.start(audioCtx.currentTime+k*.09);o.stop(audioCtx.currentTime+k*.09+.16)})}catch(e){}}
+    function toast(text){const el=$('notice');el.textContent=text;setTimeout(()=>{if(!state.preview)render()},1800)}
+    function actionHtml(i){const active=i===state.turn&&!state.over;return `<div class="player-actions"><button class="mini-action confirm" data-player="${i}" data-action="confirm" ${active&&state.preview?'':'disabled'}>✓ CONFIRMER</button><button class="mini-action cancel" data-player="${i}" data-action="cancel" ${active&&(state.preview||state.wallMode)?'':'disabled'}>✕ ANNULER</button></div>`}
+    function render(){const i=state.turn; $('panelBlue').classList.toggle('active-turn',i===0);$('panelRed').classList.toggle('active-turn',i===1);$('blueCount').textContent='∞';$('redCount').textContent='∞';$('panelBlue').querySelector('.tracking-wide').textContent=playerName(0);$('panelRed').querySelector('.tracking-wide').textContent=playerName(1);$('blueBars').innerHTML='';$('redBars').innerHTML='';const extra=$('extraPlayers');extra.style.display=state.count===4?'grid':'none';extra.innerHTML=state.count===4?[2,3].map(k=>`<div class="extra-player glass" style="--pc:${k===2?'#fbbf24':'#c084fc'}"><span>${playerName(k)} · Objectif ${GOALS[k]} ${i===k?'· À JOUER':''}</span>${actionHtml(k)}</div>`).join(''):'';$('redActions').innerHTML=actionHtml(1);$('blueActions').innerHTML=actionHtml(0);
+      $('blueH').classList.toggle('selected-blue',i===0&&state.orientation==='H');$('blueV').classList.toggle('selected-blue',i===0&&state.orientation==='V');$('redH').classList.toggle('selected-red',i!==0&&state.orientation==='H');$('redV').classList.toggle('selected-red',i!==0&&state.orientation==='V');
+      const valid=state.preview||state.wallMode?[]:moves(i);boardGrid.innerHTML='';for(let r=0;r<9;r++)for(let c=0;c<9;c++){let cell=document.createElement('div');cell.className='cell';if(valid.some(m=>m.r===r&&m.c===c)&&!state.over){cell.classList.add('valid-move');let d=document.createElement('div');d.className='valid-dot';cell.append(d);cell.onclick=()=>move(r,c)}let pi=state.pawns.findIndex(p=>p.r===r&&p.c===c);if(pi>=0){let pawn=document.createElement('div');pawn.className='pawn '+(pi===0?'pawn-blue':pi===1?'pawn-red':'');if(pi>1){pawn.style.background=pi===2?'radial-gradient(circle at 35% 30%,#fde68a,#f59e0b 58%,#78350f)':'radial-gradient(circle at 35% 30%,#e9d5ff,#9333ea 58%,#3b0764)';pawn.style.color=pi===2?'#fbbf24':'#c084fc'}pawn.innerHTML='<span>'+(pi+1)+'</span>';if(state.moveFrom&&state.moveFrom.i===pi){const unit=(boardGrid.clientWidth-32)/9+4;pawn.style.setProperty('--from-x',((state.moveFrom.c-c)*unit)+'px');pawn.style.setProperty('--from-y',((state.moveFrom.r-r)*unit)+'px');pawn.classList.add('sliding');setTimeout(()=>{if(state.moveFrom&&state.moveFrom.i===pi)state.moveFrom=null},360)}cell.append(pawn)}boardGrid.append(cell)}
+      wallLayer.innerHTML='';let step=100/9;for(let r=0;r<8;r++)for(let c=0;c<8;c++){let slot=document.createElement('div');slot.className='wall-slot';slot.style.left=((c+1)*step)+'%';slot.style.top=((r+1)*step)+'%';slot.style.width='8%';slot.style.height='8%';slot.style.pointerEvents=state.wallMode?'auto':'none';slot.onclick=()=>chooseWall(r,c);wallLayer.append(slot)}for(const w of state.preview?[...state.walls,{...state.preview,preview:true}]:state.walls){let b=document.createElement('div');b.className='wall-beam '+(w.owner===0?'blue':'red')+(w.preview?' preview':'');if(w.owner>1)b.style.background=w.owner===2?'linear-gradient(90deg,#f59e0b,#fde68a,#f59e0b)':'linear-gradient(90deg,#9333ea,#e9d5ff,#9333ea)';if(w.o==='H'){b.style.left=(w.c*step+.7)+'%';b.style.top=((w.r+1)*step-.9)+'%';b.style.width=(step*2-1.4)+'%';b.style.height='2.5%'}else{b.style.left=((w.c+1)*step-.9)+'%';b.style.top=(w.r*step+.7)+'%';b.style.width='2.5%';b.style.height=(step*2-1.4)+'%'}wallLayer.append(b)}$('notice').textContent=state.over?'Partie terminée':state.preview?'Mur prêt — confirmez ou annulez':state.wallMode?'Mode mur : choisissez une intersection':`Tour de ${playerName(i)} · Murs illimités`;if(gameMode==='ai'&&i===1&&!state.over){$('notice').textContent='Ordinateur réfléchit…';scheduleAI()}}
+    function setOrientation(o){if(gameMode==='ai'&&state.turn===1)return;state.orientation=o;state.wallMode=true;if(state.preview){let w={...state.preview,o};state.preview=canPlaceWall(w)?w:null}render()}
+    ['blueH','redH'].forEach(id=>$(id).onclick=()=>setOrientation('H'));['blueV','redV'].forEach(id=>$(id).onclick=()=>setOrientation('V'));document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b||+b.dataset.player!==state.turn||b.disabled)return;if(b.dataset.action==='confirm')confirmWall();else{state.preview=null;state.wallMode=false;render()}});$('btnReset').onclick=initGame;$('modalAction').onclick=initGame;$('playerCount').onchange=()=>{gameMode=$('playerCount').value==='4'?'local4':'local2';initGame()};$('btnBack').onclick=()=>{document.body.classList.remove('playing');$('mainMenu').style.display='grid'};document.querySelectorAll('.mode-card').forEach(btn=>btn.onclick=()=>{gameMode=btn.dataset.mode;if(gameMode==='local4')$('playerCount').value='4';else $('playerCount').value='2';document.body.classList.add('playing');$('mainMenu').style.display='none';initGame()});$('btnSound').onclick=()=>{soundOn=!soundOn;$('btnSound').textContent=soundOn?'🔊':'🔇';if(soundOn)playSound('move')};document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z')undo();if(e.key==='Escape'&&state.preview){state.preview=null;render()}});initGame();
+  </script>
+</body>
+</html>
