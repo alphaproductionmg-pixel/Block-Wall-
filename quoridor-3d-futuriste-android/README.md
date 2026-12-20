@@ -1,6 +1,6 @@
 # Quoridor 3D Futuriste — Android
 
-Application Android native Kotlin et Jetpack Compose, hors ligne, sans WebView ni permission réseau. Android 8.0 (API 26) minimum. Le jeu utilise le mode paysage, avec le plateau à droite et les commandes à gauche. Trois modes : solo contre l'ordinateur, deux et quatre joueurs sur le même appareil. Les murs sont illimités. Le pion peut sauter un adversaire et les murs ne doivent couper aucun chemin.
+Application Android native Kotlin et Jetpack Compose, hors ligne, sans WebView ni permission réseau. Android 8.0 (API 26) minimum. Le jeu utilise le mode paysage, avec le plateau au centre et les joueurs de part et d’autre. Trois modes : solo contre l'ordinateur, deux et quatre joueurs sur le même appareil. Les murs sont illimités. Le pion peut sauter un adversaire et les murs ne doivent couper aucun chemin.
 
 ## Ouvrir et exécuter
 

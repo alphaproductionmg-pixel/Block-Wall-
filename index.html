@@ -456,18 +456,28 @@
     }
     .modal-overlay.show { display: flex; }
 
-    /* Mise en page paysage : commandes défilables à gauche, plateau à droite. */
+    /* Trois colonnes équilibrées : les joueurs entourent le plateau centré. */
     body { overflow: hidden; }
-    .app-shell { max-width: none; max-height: none; padding: 10px;
-      display: grid; grid-template-columns: minmax(225px, 1fr) minmax(0, 1fr); gap: 12px; }
-    .controls-pane { min-height: 0; overflow-y: auto; display: flex; flex-direction: column;
-      gap: 8px; padding: 2px 4px 8px 2px; }
-    .controls-pane > header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .controls-pane > header > div:last-child { display: flex; gap: 4px; }
-    .controls-pane > section { display: flex; flex-direction: column; gap: 6px; transform: none; }
-    .controls-pane > section > div:last-child { display: flex; gap: 8px; }
+    .app-shell { max-width: none; max-height: none; padding: 8px;
+      display: grid; grid-template-rows: 38px minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, min(44vw, calc(100dvh - 56px))) minmax(0, 1fr);
+      gap: 6px; }
+    .app-shell > header { grid-column: 1 / -1; display: flex; align-items: center;
+      justify-content: space-between; gap: 6px; }
+    .app-shell > header > div:last-child { display: flex; gap: 4px; }
+    .hud-btn svg { width: 16px; height: 16px; }
+    .player-side { min-width: 0; min-height: 0; overflow-y: auto; display: flex;
+      flex-direction: column; gap: 6px; padding: 2px; }
+    .player-side > section { display: flex; flex-direction: column; gap: 6px; transform: none; }
+    .player-side > section > div:last-child { display: flex; gap: 4px; }
+    .player-card { padding: 6px; }
+    .player-card > div:first-child { min-width: 0; gap: 4px; }
+    .player-card .tracking-wide { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .orient-btn { min-width: 0; font-size: 10px; }
+    .mini-action { min-width: 0; font-size: 9px; padding: 5px 2px; }
+    .extra-players { grid-template-columns: 1fr; gap: 6px; }
     .stage-3d { min-width: 0; min-height: 0; }
-    .board-3d-wrap { width: min(100%, calc(100dvh - 30px)); max-width: 740px; flex-shrink: 0; }
+    .board-3d-wrap { width: 100%; max-width: none; flex-shrink: 0; }
     .game-notice { margin: 0; min-height: 20px; color: #a5f3fc; font-size: 12px; font-weight: 700; }
     .undo-button { min-height: 38px; border-radius: 10px; border: 1px solid #64748b88;
       background: #14233a; color: #e2e8f0; font-weight: 700; cursor: pointer; }
@@ -497,8 +507,6 @@
   <section id="mainMenu" class="main-menu"><div class="menu-card"><div class="menu-logo">QUORIDOR <span>3D</span></div><p class="menu-kicker">STRATÉGIE · FUTURISTE · 3D</p><h1>Choisis ton mode</h1><p class="menu-copy">Trace ta route, anticipe les coups et atteins l’autre rive.</p><div class="menu-options"><button class="mode-card solo" data-mode="ai"><span class="mode-icon">◉</span><strong>1 joueur vs ordinateur</strong><small>Affronte une IA stratégique</small><span class="mode-arrow">→</span></button><button class="mode-card" data-mode="local2"><span class="mode-icon">⚡</span><strong>2 joueurs</strong><small>Une partie en duel local</small><span class="mode-arrow">→</span></button><button class="mode-card" data-mode="local4"><span class="mode-icon">✦</span><strong>4 joueurs</strong><small>Le chaos sur le plateau</small><span class="mode-arrow">→</span></button></div><div class="menu-foot">MURS ILLIMITÉS <span>·</span> UN CHEMIN RESTE TOUJOURS OUVERT</div></div></section>
   <div class="rotate-prompt" role="status">Tournez votre appareil pour jouer en mode paysage ↻</div>
   <main class="app-shell">
-    <div class="controls-pane">
-    <!-- 1. Barre supérieure (HUD) -->
     <header class="flex items-center justify-between px-1">
       <button id="btnBack" class="hud-btn" title="Retour">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -522,35 +530,7 @@
         </button>
       </div>
     </header>
-
-    <!-- 2. Zone Joueur 2 : Red Magma (retournée à 180°) -->
-    <section class="flex flex-col gap-2 rotate-180">
-      <div id="panelRed" class="player-card player-red">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-rose-500 to-red-700 flex items-center justify-center font-sci font-black text-white shadow-[0_0_12px_rgba(255,59,92,0.8)]">
-            R
-          </div>
-          <span class="font-bold text-sm text-rose-50 tracking-wide">Red Magma</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <div id="redBars" class="flex items-center gap-[3px]"></div>
-          <span id="redCount" class="font-sci font-bold text-sm text-rose-300 w-5 text-right">10</span>
-        </div>
-      </div>
-
-      <div class="player-actions" id="redActions"></div>
-      <div class="flex items-center gap-2.5">
-        <button id="redH" class="orient-btn">
-          <span class="inline-block w-3.5 h-[3px] rounded bg-current"></span> Horizontal
-        </button>
-        <button id="redV" class="orient-btn">
-          <span class="inline-block w-[3px] h-3.5 rounded bg-current"></span> Vertical
-        </button>
-      </div>
-    </section>
-
-    <div id="extraPlayers" style="display:none;grid-template-columns:1fr 1fr;gap:6px"></div>
-
+    <aside class="player-side player-side-left" aria-label="Joueurs à gauche">
     <!-- 4. Zone Joueur 1 : Blue Pulse -->
     <section class="flex flex-col gap-2">
       <div id="panelBlue" class="player-card player-blue active-turn">
@@ -577,9 +557,10 @@
       </div>
 
     </section>
-    <p id="notice" class="game-notice" role="status" aria-live="polite"></p>
-    <button id="btnUndo" class="undo-button">⟲ Annuler le coup</button>
-    </div>
+      <div id="extraPlayersLeft" class="extra-players" style="display:none"></div>
+      <p id="notice" class="game-notice" role="status" aria-live="polite"></p>
+      <button id="btnUndo" class="undo-button">⟲ Annuler le coup</button>
+    </aside>
     <!-- 3. Plateau 3D futuriste 9x9 -->
     <section class="stage-3d">
       <div class="board-3d-wrap">
@@ -587,7 +568,35 @@
         <div id="wallLayer" class="wall-layer"></div>
       </div>
     </section>
+    <aside class="player-side player-side-right" aria-label="Joueurs à droite">
+    <!-- 2. Zone Joueur 2 : Red Magma -->
+    <section class="flex flex-col gap-2">
+      <div id="panelRed" class="player-card player-red">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-rose-500 to-red-700 flex items-center justify-center font-sci font-black text-white shadow-[0_0_12px_rgba(255,59,92,0.8)]">
+            R
+          </div>
+          <span class="font-bold text-sm text-rose-50 tracking-wide">Red Magma</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div id="redBars" class="flex items-center gap-[3px]"></div>
+          <span id="redCount" class="font-sci font-bold text-sm text-rose-300 w-5 text-right">10</span>
+        </div>
+      </div>
 
+      <div class="player-actions" id="redActions"></div>
+      <div class="flex items-center gap-2.5">
+        <button id="redH" class="orient-btn">
+          <span class="inline-block w-3.5 h-[3px] rounded bg-current"></span> Horizontal
+        </button>
+        <button id="redV" class="orient-btn">
+          <span class="inline-block w-[3px] h-3.5 rounded bg-current"></span> Vertical
+        </button>
+      </div>
+    </section>
+
+      <div id="extraPlayers" class="extra-players" style="display:none"></div>
+    </aside>
   </main>
 
   <!-- Modale de fin de partie / notification -->
@@ -620,7 +629,7 @@
     function playSound(type){if(!soundOn)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const seq=type==='win'?[523,659,784,1047]:type==='wall'?[240,360]:[420,620];seq.forEach((hz,k)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type==='wall'?'triangle':'sine';o.frequency.value=hz;g.gain.setValueAtTime(.0001,audioCtx.currentTime+k*.09);g.gain.exponentialRampToValueAtTime(type==='win'?.12:.055,audioCtx.currentTime+k*.09+.015);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+k*.09+.15);o.connect(g);g.connect(audioCtx.destination);o.start(audioCtx.currentTime+k*.09);o.stop(audioCtx.currentTime+k*.09+.16)})}catch(e){}}
     function toast(text){const el=$('notice');el.textContent=text;setTimeout(()=>{if(!state.preview)render()},1800)}
     function actionHtml(i){const active=i===state.turn&&!state.over;return `<div class="player-actions"><button class="mini-action confirm" data-player="${i}" data-action="confirm" ${active&&state.preview?'':'disabled'}>✓ CONFIRMER</button><button class="mini-action cancel" data-player="${i}" data-action="cancel" ${active&&(state.preview||state.wallMode)?'':'disabled'}>✕ ANNULER</button></div>`}
-    function render(){const i=state.turn; $('panelBlue').classList.toggle('active-turn',i===0);$('panelRed').classList.toggle('active-turn',i===1);$('blueCount').textContent='∞';$('redCount').textContent='∞';$('panelBlue').querySelector('.tracking-wide').textContent=playerName(0);$('panelRed').querySelector('.tracking-wide').textContent=playerName(1);$('blueBars').innerHTML='';$('redBars').innerHTML='';const extra=$('extraPlayers');extra.style.display=state.count===4?'grid':'none';extra.innerHTML=state.count===4?[2,3].map(k=>`<div class="extra-player glass" style="--pc:${k===2?'#fbbf24':'#c084fc'}"><span>${playerName(k)} · Objectif ${GOALS[k]} ${i===k?'· À JOUER':''}</span>${actionHtml(k)}</div>`).join(''):'';$('redActions').innerHTML=actionHtml(1);$('blueActions').innerHTML=actionHtml(0);
+    function render(){const i=state.turn; $('panelBlue').classList.toggle('active-turn',i===0);$('panelRed').classList.toggle('active-turn',i===1);$('blueCount').textContent='∞';$('redCount').textContent='∞';$('panelBlue').querySelector('.tracking-wide').textContent=playerName(0);$('panelRed').querySelector('.tracking-wide').textContent=playerName(1);$('blueBars').innerHTML='';$('redBars').innerHTML='';const extra=$('extraPlayers'),extraLeft=$('extraPlayersLeft');extra.style.display=extraLeft.style.display=state.count===4?'grid':'none';const extraHtml=k=>`<div class="extra-player glass" style="--pc:${k===2?'#fbbf24':'#c084fc'}"><span>${playerName(k)} · Objectif ${GOALS[k]} ${i===k?'· À JOUER':''}</span>${actionHtml(k)}</div>`;extraLeft.innerHTML=state.count===4?extraHtml(2):'';extra.innerHTML=state.count===4?extraHtml(3):'';$('redActions').innerHTML=actionHtml(1);$('blueActions').innerHTML=actionHtml(0);
       $('blueH').classList.toggle('selected-blue',i===0&&state.orientation==='H');$('blueV').classList.toggle('selected-blue',i===0&&state.orientation==='V');$('redH').classList.toggle('selected-red',i!==0&&state.orientation==='H');$('redV').classList.toggle('selected-red',i!==0&&state.orientation==='V');
       const valid=state.preview||state.wallMode?[]:moves(i);boardGrid.innerHTML='';for(let r=0;r<9;r++)for(let c=0;c<9;c++){let cell=document.createElement('div');cell.className='cell';if(valid.some(m=>m.r===r&&m.c===c)&&!state.over){cell.classList.add('valid-move');let d=document.createElement('div');d.className='valid-dot';cell.append(d);cell.onclick=()=>move(r,c)}let pi=state.pawns.findIndex(p=>p.r===r&&p.c===c);if(pi>=0){let pawn=document.createElement('div');pawn.className='pawn '+(pi===0?'pawn-blue':pi===1?'pawn-red':'');if(pi>1){pawn.style.background=pi===2?'radial-gradient(circle at 35% 30%,#fde68a,#f59e0b 58%,#78350f)':'radial-gradient(circle at 35% 30%,#e9d5ff,#9333ea 58%,#3b0764)';pawn.style.color=pi===2?'#fbbf24':'#c084fc'}pawn.innerHTML='<span>'+(pi+1)+'</span>';if(state.moveFrom&&state.moveFrom.i===pi){const unit=(boardGrid.clientWidth-32)/9+4;pawn.style.setProperty('--from-x',((state.moveFrom.c-c)*unit)+'px');pawn.style.setProperty('--from-y',((state.moveFrom.r-r)*unit)+'px');pawn.classList.add('sliding');setTimeout(()=>{if(state.moveFrom&&state.moveFrom.i===pi)state.moveFrom=null},360)}cell.append(pawn)}boardGrid.append(cell)}
       wallLayer.innerHTML='';let step=100/9;for(let r=0;r<8;r++)for(let c=0;c<8;c++){let slot=document.createElement('div');slot.className='wall-slot';slot.style.left=((c+1)*step)+'%';slot.style.top=((r+1)*step)+'%';slot.style.width='8%';slot.style.height='8%';slot.style.pointerEvents=state.wallMode?'auto':'none';slot.onclick=()=>chooseWall(r,c);wallLayer.append(slot)}for(const w of state.preview?[...state.walls,{...state.preview,preview:true}]:state.walls){let b=document.createElement('div');b.className='wall-beam '+(w.owner===0?'blue':'red')+(w.preview?' preview':'');if(w.owner>1)b.style.background=w.owner===2?'linear-gradient(90deg,#f59e0b,#fde68a,#f59e0b)':'linear-gradient(90deg,#9333ea,#e9d5ff,#9333ea)';if(w.o==='H'){b.style.left=(w.c*step+.7)+'%';b.style.top=((w.r+1)*step-.9)+'%';b.style.width=(step*2-1.4)+'%';b.style.height='2.5%'}else{b.style.left=((w.c+1)*step-.9)+'%';b.style.top=(w.r*step+.7)+'%';b.style.width='2.5%';b.style.height=(step*2-1.4)+'%'}wallLayer.append(b)}$('notice').textContent=state.over?'Partie terminée':state.preview?'Mur prêt — confirmez ou annulez':state.wallMode?'Mode mur : choisissez une intersection':`Tour de ${playerName(i)} · Murs illimités`;if(gameMode==='ai'&&i===1&&!state.over){$('notice').textContent='Ordinateur réfléchit…';scheduleAI()}}

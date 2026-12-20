@@ -71,63 +71,61 @@ fun GameScreen(
     var soundOn by remember { mutableStateOf(true) }
 
     SciFiBackground {
-        // Colonne de commandes à gauche ; plateau carré maximal à droite.
-        Row(
-            modifier = Modifier.fillMaxSize().padding(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Column(
-                modifier = Modifier.weight(1f).fillMaxHeight()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+        Column(Modifier.fillMaxSize().padding(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    HudButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = TextPrimary)
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("QUORIDOR 3D", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 15.sp)
-                        Text(modeLabel(state.mode), color = NeonBlue, fontSize = 8.sp)
-                    }
-                    HudButton(onClick = {
-                        soundOn = !soundOn
-                        viewModel.sound.enabled = soundOn
-                        if (soundOn) viewModel.sound.playMove()
-                    }) {
-                        Icon(if (soundOn) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff,
-                            contentDescription = "Son", tint = TextPrimary)
-                    }
+                HudButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = TextPrimary)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (state.aiThinking) {
-                        CircularProgressIndicator(color = NeonBlue, strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
-                    }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.Center) {
+                    if (state.aiThinking) CircularProgressIndicator(color = NeonBlue, strokeWidth = 2.dp,
+                        modifier = Modifier.size(14.dp))
                     Text(noticeText(state), color = if (state.toast != null) Color(0xFFFB7185) else TextMuted,
-                        fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp))
+                        fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                        maxLines = 2, modifier = Modifier.padding(horizontal = 4.dp))
                 }
-                Text((0 until state.playerCount).joinToString("  ·  ") { playerDisplayName(state, it) },
-                    color = TextMuted, fontSize = 10.sp, maxLines = 2)
-                PlayerPanelFor(index = state.currentPlayer, state = state, viewModel = viewModel,
-                    modifier = Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    NeonButton(text = "⟲  ANNULER LE COUP", onClick = viewModel::undo,
-                        enabled = viewModel.canUndo(), fill = Color(0xFF1E293B), edge = Color(0xFF020617),
-                        content = TextMuted, modifier = Modifier.weight(1f), fontSize = 10.sp)
-                    NeonButton(text = "✦  NOUVELLE PARTIE", onClick = { viewModel.newGame(state.mode) },
-                        enabled = true, fill = AccentGreenDark, edge = AccentGreenShadow,
-                        content = Color(0xFFECFDF5), modifier = Modifier.weight(1f), fontSize = 10.sp)
+                HudButton(onClick = {
+                    soundOn = !soundOn
+                    viewModel.sound.enabled = soundOn
+                    if (soundOn) viewModel.sound.playMove()
+                }) {
+                    Icon(if (soundOn) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff,
+                        contentDescription = "Son", tint = TextPrimary)
                 }
             }
-            Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                BoxWithConstraints {
-                    val side = minOf(maxWidth, maxHeight)
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                // Réserver la même place aux joueurs afin de centrer le plateau.
+                val boardSize = minOf(maxHeight, maxWidth * 0.46f, (maxWidth - 260.dp).coerceAtLeast(0.dp))
+                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(
+                        modifier = Modifier.weight(1f).fillMaxHeight().testTag("joueur-gauche")
+                            .verticalScroll(rememberScrollState()).padding(end = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        PlayerPanelFor(0, state, viewModel, Modifier.fillMaxWidth())
+                        if (state.playerCount == 4) PlayerPanelFor(2, state, viewModel, Modifier.fillMaxWidth())
+                        NeonButton(text = "⟲  ANNULER LE COUP", onClick = viewModel::undo,
+                            enabled = viewModel.canUndo(), fill = Color(0xFF1E293B), edge = Color(0xFF020617),
+                            content = TextMuted, modifier = Modifier.fillMaxWidth(), fontSize = 10.sp)
+                        NeonButton(text = "✦  NOUVELLE PARTIE", onClick = { viewModel.newGame(state.mode) },
+                            enabled = true, fill = AccentGreenDark, edge = AccentGreenShadow,
+                            content = Color(0xFFECFDF5), modifier = Modifier.fillMaxWidth(), fontSize = 10.sp)
+                    }
                     BoardCanvas(state = state, reduceAnimations = reduceAnimations,
                         onCellTap = viewModel::onCellTapped, onWallSlotTap = viewModel::onWallSlotTapped,
-                        modifier = Modifier.size(side).testTag("plateau"))
+                        modifier = Modifier.size(boardSize).testTag("plateau"))
+                    Column(
+                        modifier = Modifier.weight(1f).fillMaxHeight().testTag("joueur-droite")
+                            .verticalScroll(rememberScrollState()).padding(start = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        PlayerPanelFor(1, state, viewModel, Modifier.fillMaxWidth())
+                        if (state.playerCount == 4) PlayerPanelFor(3, state, viewModel, Modifier.fillMaxWidth())
+                    }
                 }
             }
         }
