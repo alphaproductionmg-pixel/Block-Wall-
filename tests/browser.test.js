@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 let browser;
-before(async () => { browser = await chromium.launch({headless: true}); });
+before(async () => { browser = await chromium.launch({headless: true, executablePath: process.env.CHROME_BIN || undefined}); });
 after(async () => { if (browser) await browser.close(); });
 
 async function openPage(width, height) {
