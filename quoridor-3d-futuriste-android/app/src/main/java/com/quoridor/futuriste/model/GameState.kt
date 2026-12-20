@@ -1,0 +1,44 @@
+package com.quoridor.futuriste.model
+
+/** Les trois modes de jeu proposés dans le menu principal. */
+enum class GameMode { VS_AI, TWO_PLAYERS, FOUR_PLAYERS }
+
+/** Dernier coup joué (pour les animations). */
+data class LastMove(
+    val player: Int,
+    val from: Position,
+    val to: Position,
+    val wall: Wall?
+)
+
+/** État complet et immuable d'une partie. */
+data class GameState(
+    val mode: GameMode,
+    val playerCount: Int,
+    val pawns: List<Position>,
+    val walls: List<Wall>,
+    val currentPlayer: Int,
+    val winner: Int? = null,
+    val wallMode: Boolean = false,
+    val orientation: Orientation = Orientation.HORIZONTAL,
+    val previewWall: Wall? = null,
+    val validMoves: List<Position> = emptyList(),
+    val aiThinking: Boolean = false,
+    val lastMove: LastMove? = null,
+    val toast: String? = null
+) {
+    companion object {
+        fun initial(mode: GameMode): GameState {
+            val count = if (mode == GameMode.FOUR_PLAYERS) 4 else 2
+            val pawns = Players.startPositions(count)
+            return GameState(
+                mode = mode,
+                playerCount = count,
+                pawns = pawns,
+                walls = emptyList(),
+                currentPlayer = 0,
+                validMoves = QuoridorRules.legalMoves(pawns, emptyList(), 0)
+            )
+        }
+    }
+}
