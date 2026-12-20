@@ -39,6 +39,15 @@ class GameSmokeTest {
             click(Offset(width * 0.5f, height * (7.5f / 9f)))
         }
         compose.onNodeWithText("Tour de Red Magma · Murs illimités").assertIsDisplayed()
+        compose.onNodeWithText("—  Horizontal").performClick()
+        compose.onNodeWithTag("plateau").performTouchInput {
+            click(Offset(width * 0.45f, height * 0.45f))
+        }
+        compose.onNodeWithText("Mur prêt — confirmez ou annulez").assertIsDisplayed()
+        compose.onNodeWithText("✓ CONFIRMER").performClick()
+        compose.onNodeWithText("Tour de Blue Pulse · Murs illimités").assertIsDisplayed()
+        compose.onNodeWithText("⟲  ANNULER LE COUP").performClick()
+        compose.onNodeWithText("Tour de Red Magma · Murs illimités").assertIsDisplayed()
     }
 
     @Test fun fourPlayersStarts() { startGame("4 joueurs") }
