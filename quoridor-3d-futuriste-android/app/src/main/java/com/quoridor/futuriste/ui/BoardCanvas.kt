@@ -135,6 +135,9 @@ fun BoardCanvas(
                 }
             }
     ) {
+        // La taille observée peut encore être nulle au premier dessin : un
+        // dégradé radial de rayon nul provoque une exception sur Android.
+        if (side <= 0f || cell <= 0f) return@Canvas
         val board = side
         // Socle du plateau.
         drawRoundRect(
