@@ -23,9 +23,12 @@ test('paysage mobile : menu, plateau et commandes jouables', async () => {
   await page.locator('#boardGrid .cell').nth(67).click();
   assert.match(await page.locator('#notice').textContent(), /Tour de Red Magma/);
   const board = await page.locator('.board-3d-wrap').boundingBox();
-  const controls = await page.locator('.controls-pane').boundingBox();
+  const left = await page.locator('#panelBlue').boundingBox();
+  const right = await page.locator('#panelRed').boundingBox();
   assert.ok(board.width > 200, 'plateau assez grand');
-  assert.ok(board.x >= controls.x + controls.width, 'plateau à droite des commandes');
+  assert.ok(left.x + left.width <= board.x, 'joueur bleu à gauche');
+  assert.ok(board.x + board.width <= right.x, 'joueur rouge à droite');
+  assert.ok(Math.abs(board.x + board.width / 2 - 812 / 2) < 2, 'plateau centré');
   await page.locator('#redH').click();
   await page.locator('.wall-slot').nth(27).click();
   assert.match(await page.locator('#notice').textContent(), /Mur prêt/);
@@ -40,6 +43,17 @@ test('paysage mobile : menu, plateau et commandes jouables', async () => {
 test('portrait mobile : demander de tourner l’appareil', async () => {
   const {page, errors} = await openPage(375, 812);
   assert.equal(await page.locator('.rotate-prompt').isVisible(), true);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('quatre joueurs : deux panneaux de chaque côté', async () => {
+  const {page, errors} = await openPage(812, 375);
+  await page.locator('[data-mode="local4"]').click();
+  assert.match(await page.locator('#extraPlayersLeft').textContent(), /Solar Flare/);
+  assert.match(await page.locator('#extraPlayers').textContent(), /Violet Nova/);
+  assert.equal(await page.locator('#extraPlayersLeft').isVisible(), true);
+  assert.equal(await page.locator('#extraPlayers').isVisible(), true);
   assert.deepEqual(errors, []);
   await page.close();
 });

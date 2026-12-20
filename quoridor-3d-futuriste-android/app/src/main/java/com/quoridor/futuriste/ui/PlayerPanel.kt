@@ -65,51 +65,22 @@ fun PlayerPanel(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Box(
+                    Modifier.size(26.dp).background(info.color, RoundedCornerShape(8.dp))
+                        .border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        Modifier
-                            .size(30.dp)
-                            .background(info.color, RoundedCornerShape(9.dp))
-                            .border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(9.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            "${info.index + 1}",
-                            color = Color.White,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 14.sp
-                        )
-                    }
-                    Text(
-                        info.name,
-                        color = TextPrimary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
-                    if (isActive) {
-                        Box(
-                            Modifier
-                                .background(info.color.copy(alpha = 0.18f), RoundedCornerShape(6.dp))
-                                .border(0.5.dp, info.color, RoundedCornerShape(6.dp))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                "À JOUER",
-                                color = info.color,
-                                fontSize = 8.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp
-                            )
-                        }
-                    }
+                    Text("${info.index + 1}", color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp)
                 }
-                Text("∞", color = info.color, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                Column(Modifier.weight(1f)) {
+                    Text(info.name, color = TextPrimary, fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp, maxLines = 1)
+                    if (isActive) Text("À JOUER", color = info.color, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                }
+                Text("∞", color = info.color, fontWeight = FontWeight.Black, fontSize = 14.sp)
             }
 
             Row(
@@ -124,7 +95,7 @@ fun PlayerPanel(
                     edge = AccentGreenShadow,
                     content = Color(0xFFECFDF5),
                     modifier = Modifier.weight(1.1f),
-                    fontSize = 11.sp
+                    fontSize = 10.sp
                 )
                 NeonButton(
                     text = "✕ ANNULER",
@@ -134,7 +105,7 @@ fun PlayerPanel(
                     edge = Color(0xFF020617),
                     content = TextMuted,
                     modifier = Modifier.weight(0.9f),
-                    fontSize = 11.sp
+                    fontSize = 10.sp
                 )
             }
 

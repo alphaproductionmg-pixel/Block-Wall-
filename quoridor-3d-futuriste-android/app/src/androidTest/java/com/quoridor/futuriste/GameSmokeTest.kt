@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.geometry.Offset
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,6 +22,11 @@ class GameSmokeTest {
     private fun startGame(mode: String) {
         compose.onNodeWithText(mode).performScrollTo().performClick()
         compose.onNodeWithTag("plateau").assertIsDisplayed()
+        val left = compose.onNodeWithTag("joueur-gauche").fetchSemanticsNode().boundsInRoot
+        val board = compose.onNodeWithTag("plateau").fetchSemanticsNode().boundsInRoot
+        val right = compose.onNodeWithTag("joueur-droite").fetchSemanticsNode().boundsInRoot
+        assertTrue(left.right <= board.left && board.right <= right.left)
+        assertTrue(kotlin.math.abs((left.left + right.right) / 2 - board.center.x) < 2f)
         compose.onNodeWithText("Tour de Blue Pulse · Murs illimités").assertIsDisplayed()
     }
 
