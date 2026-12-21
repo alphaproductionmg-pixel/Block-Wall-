@@ -36,7 +36,7 @@ test('partie locale : déplacement, mur, annulation et redémarrage', async () =
   await canvas.click({position: {x: pad + 4 * step + cell / 2, y: pad + 7 * step + cell / 2}});
   assert.match(await page.locator('#turnLabel').textContent(), /Joueur 2/);
   assert.equal(await page.locator('#moveCount').textContent(), '1 coups');
-  await page.locator('#btnToolWall').click();
+  await page.locator('#btnToolWallP2').click();
   await canvas.click({position: {x: pad + 3 * step + cell / 2, y: pad + 3 * step + cell / 2}});
   assert.equal(await page.locator('#moveCount').textContent(), '1 coups');
   assert.match(await page.locator('#turnLabel').textContent(), /Joueur 2/);
@@ -131,5 +131,27 @@ test('tactile : une sélection demande confirmation sans jouer deux fois', async
   await page.locator('#btnConfirmWall').tap();
   assert.equal(await page.locator('#moveCount').textContent(), '1 coups');
   assert.match(await page.locator('#turnLabel').textContent(), /Joueur 2/);
+  await page.close();
+});
+
+
+test('chaque joueur possède ses commandes, seul le joueur actif peut les utiliser', async () => {
+  const {page, errors} = await openPage();
+  await page.locator('#modePVP').click();
+  assert.equal(await page.locator('#btnToolWall').isEnabled(), true);
+  assert.equal(await page.locator('#btnToolWallP2').isDisabled(), true);
+  const canvas = page.locator('#boardCanvas');
+  const box = await canvas.boundingBox();
+  const pad = box.width * .06, board = box.width * .88, gap = board * .022;
+  const cell = (board - gap * 8) / 9, step = cell + gap;
+  await canvas.click({position:{x:pad+4*step+cell/2,y:pad+7*step+cell/2}});
+  assert.equal(await page.locator('#btnToolWall').isDisabled(), true);
+  assert.equal(await page.locator('#btnToolWallP2').isEnabled(), true);
+  await page.locator('#btnToolWallP2').click();
+  await page.locator('#btnRotateP2').click();
+  assert.equal((await page.locator('#wallOrientBadgeP2').textContent()).trim(), 'VERTICAL');
+  await page.locator('#modeAI').click();
+  assert.equal(await page.locator('#btnToolWallP2').isDisabled(), true);
+  assert.deepEqual(errors, []);
   await page.close();
 });

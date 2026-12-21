@@ -284,7 +284,7 @@
       <!-- Commandes de Tour -->
       <div class="carbon-card p-4 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
-          <span class="font-arcade text-xs uppercase tracking-wider text-slate-300">Action Mur</span>
+          <span class="font-arcade text-xs uppercase tracking-wider text-slate-300">Actions Joueur 1</span>
           <span id="wallOrientBadge" class="font-arcade text-xs px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300">
             HORIZONTAL
           </span>
@@ -419,6 +419,19 @@
           <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">Émoji Pion J2 / IA</div>
           <div id="p2EmojiPicker" class="flex flex-wrap gap-1.5"></div>
         </div>
+      </div>
+
+      <!-- Commandes propres au joueur 2 ; l'ordinateur joue seul en mode IA. -->
+      <div class="carbon-card p-4 flex flex-col gap-2.5" id="actionsP2">
+        <div class="flex items-center justify-between">
+          <span class="font-arcade text-xs uppercase tracking-wider text-slate-300">Actions Joueur 2</span>
+          <span id="wallOrientBadgeP2" class="font-arcade text-xs px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300">HORIZONTAL</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnToolMoveP2" type="button" class="btn-ghost btn-arcade py-2.5 text-xs">♟ Déplacer</button>
+          <button id="btnToolWallP2" type="button" class="btn-ghost btn-arcade py-2.5 text-xs">🧱 Poser Mur</button>
+        </div>
+        <button id="btnRotateP2" type="button" class="btn-amber btn-arcade py-2 text-xs w-full">↻ Pivoter Mur</button>
       </div>
 
       <!-- Journal des coups -->
@@ -1304,13 +1317,17 @@
           document.getElementById('btnConfirmWall').disabled = !valid;
         }
 
-        document.getElementById('wallOrientBadge').textContent =
-          state.wallOrientation === 'H' ? 'HORIZONTAL' : 'VERTICAL';
-
-        const btnMove = document.getElementById('btnToolMove');
-        const btnWall = document.getElementById('btnToolWall');
-        btnMove.className = state.tool === 'wall' ? 'btn-ghost btn-arcade py-2.5 text-xs' : 'btn-cyan btn-arcade py-2.5 text-xs';
-        btnWall.className = state.tool === 'wall' ? 'btn-amber btn-arcade py-2.5 text-xs' : 'btn-ghost btn-arcade py-2.5 text-xs';
+        for (const [suffix, player] of [['', 0], ['P2', 1]]) {
+          const active = state.turn === player && state.winner === null && !state.aiThinking &&
+            !(state.mode === 'ai' && player === 1);
+          document.getElementById('wallOrientBadge' + suffix).textContent =
+            state.wallOrientation === 'H' ? 'HORIZONTAL' : 'VERTICAL';
+          const btnMove = document.getElementById('btnToolMove' + suffix);
+          const btnWall = document.getElementById('btnToolWall' + suffix);
+          btnMove.disabled = btnWall.disabled = document.getElementById('btnRotate' + suffix).disabled = !active;
+          btnMove.className = active && state.tool !== 'wall' ? 'btn-cyan btn-arcade py-2.5 text-xs' : 'btn-ghost btn-arcade py-2.5 text-xs';
+          btnWall.className = active && state.tool === 'wall' ? 'btn-amber btn-arcade py-2.5 text-xs' : 'btn-ghost btn-arcade py-2.5 text-xs';
+        }
 
         document.getElementById('btnUndo').disabled = state.snapshots.length === 0 || state.aiThinking;
         document.getElementById('moveCount').textContent = `${state.history.length} coups`;
@@ -1359,15 +1376,19 @@
         state.aiDifficulty = e.target.value;
         updateUI();
       });
-      document.getElementById('btnToolMove').addEventListener('click', () => { state.pendingWall = null; state.hoverWall = null; state.tool = 'auto'; updateUI(); });
-      document.getElementById('btnToolWall').addEventListener('click', () => { state.tool = 'wall'; updateUI(); });
-      document.getElementById('btnRotate').addEventListener('click', () => {
-        state.wallOrientation = state.wallOrientation === 'H' ? 'V' : 'H';
-        state.tool = 'wall';
-        if (state.pendingWall) state.pendingWall.ori = state.wallOrientation;
-        if (state.hoverWall) state.hoverWall.ori = state.wallOrientation;
-        updateUI();
-      });
+      for (const suffix of ['', 'P2']) {
+        document.getElementById('btnToolMove' + suffix).addEventListener('click', () => {
+          state.pendingWall = null; state.hoverWall = null; state.tool = 'auto'; updateUI();
+        });
+        document.getElementById('btnToolWall' + suffix).addEventListener('click', () => { state.tool = 'wall'; updateUI(); });
+        document.getElementById('btnRotate' + suffix).addEventListener('click', () => {
+          state.wallOrientation = state.wallOrientation === 'H' ? 'V' : 'H';
+          state.tool = 'wall';
+          if (state.pendingWall) state.pendingWall.ori = state.wallOrientation;
+          if (state.hoverWall) state.hoverWall.ori = state.wallOrientation;
+          updateUI();
+        });
+      }
       document.getElementById('btnConfirmWall').addEventListener('click', () => {
         if (state.pendingWall && state.winner === null && !state.aiThinking && !(state.mode === 'ai' && state.turn === 1)) {
           applyAction({ type: 'wall', ...state.pendingWall });
