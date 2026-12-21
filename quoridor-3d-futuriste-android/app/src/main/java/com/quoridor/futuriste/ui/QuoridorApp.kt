@@ -23,10 +23,7 @@ fun QuoridorApp(reduceAnimations: Boolean, viewModel: GameViewModel = viewModel(
     var selected by remember { mutableStateOf<String?>(null) }
     BackHandler(enabled = selected != null) { selected = null }
     when (selected) {
-        "wall" -> Box(Modifier.fillMaxSize()) {
-            GameScreen(viewModel = viewModel, reduceAnimations = reduceAnimations)
-            Button(onClick = { selected = null }, modifier = Modifier.align(Alignment.BottomStart).padding(4.dp)) { Text("← Menu") }
-        }
+        "wall" -> GameScreen(viewModel = viewModel, reduceAnimations = reduceAnimations, onMenu = { selected = null })
         "bomb" -> DuelScreen(DuelKind.BOMB) { selected = null }
         "portal" -> DuelScreen(DuelKind.PORTAL) { selected = null }
         else -> Column(
