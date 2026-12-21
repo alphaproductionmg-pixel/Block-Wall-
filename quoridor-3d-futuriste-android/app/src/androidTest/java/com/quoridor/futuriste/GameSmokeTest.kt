@@ -68,7 +68,7 @@ class GameSmokeTest {
         compose.onNodeWithText("Maître").performScrollTo().performClick()
         compose.onNodeWithText("10 Murs").performScrollTo().performClick()
         compose.onNodeWithText("Pion Joueur 1").performScrollTo()
-        compose.onNodeWithContentDescription("Pion 1 👑").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Pion 1 👑").performScrollTo().performClick().assertIsSelected()
         compose.onNodeWithText("APPLIQUER").performClick()
         compose.onNodeWithText("Tour de Joueur 1 · Murs 10").assertIsDisplayed()
         compose.onNodeWithTag("plateau").assertIsDisplayed()
