@@ -32,6 +32,7 @@ class GameSmokeTest {
     }
 
     @Test fun soloStartsAndAiPlays() {
+        compose.onNodeWithText("♟️  Wall Block · Solo ou 2 joueurs").performClick()
         checkBoard()
         compose.onNodeWithText("Tour du Joueur 1").assertIsDisplayed()
         compose.onNodeWithTag("plateau").performTouchInput {
@@ -43,6 +44,7 @@ class GameSmokeTest {
     }
 
     @Test fun twoPlayersMoveWallAndUndo() {
+        compose.onNodeWithText("♟️  Wall Block · Solo ou 2 joueurs").performClick()
         compose.onNodeWithText("2 Joueurs").performScrollTo().performClick()
         checkBoard()
         compose.onNodeWithText("Tour du Joueur 1").assertIsDisplayed()
@@ -62,11 +64,21 @@ class GameSmokeTest {
     }
 
     @Test fun headerOptionsAndAvatarAreAccessible() {
+        compose.onNodeWithText("♟️  Wall Block · Solo ou 2 joueurs").performClick()
         compose.onNodeWithText("2 Joueurs").performScrollTo().performClick()
         compose.onNodeWithText("10 Murs").performScrollTo().performClick()
         compose.onNodeWithText("IA : Tactique").performScrollTo().performClick()
         compose.onNodeWithText("IA : Maître").performClick()
         compose.onNodeWithContentDescription("Pion 1 👑").performScrollTo().assertIsDisplayed().performClick().assertIsSelected()
         checkBoard()
+    }
+    @Test fun menuOpensBothDuels() {
+        compose.onNodeWithText("💣  Bomb Wall · 2 joueurs").performScrollTo().performClick()
+        compose.onNodeWithTag("duel-plateau").assertIsDisplayed()
+        compose.onNodeWithText("← Menu des jeux").performScrollTo().performClick()
+        compose.onNodeWithText("🌀  Portal Quoridor · 2 joueurs").performScrollTo().performClick()
+        compose.onNodeWithTag("duel-plateau").assertIsDisplayed()
+        compose.onNodeWithText("← Menu des jeux").performScrollTo().performClick()
+        compose.onNodeWithText("♟️  Wall Block · Solo ou 2 joueurs").assertIsDisplayed()
     }
 }
