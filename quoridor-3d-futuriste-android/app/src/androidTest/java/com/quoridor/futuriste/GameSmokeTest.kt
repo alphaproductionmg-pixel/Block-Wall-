@@ -1,6 +1,7 @@
 package com.quoridor.futuriste
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -70,7 +71,10 @@ class GameSmokeTest {
         compose.onNodeWithContentDescription("Pion 1 👑").performScrollTo().performClick()
         compose.onNodeWithText("APPLIQUER").performClick()
         compose.onNodeWithText("Tour de Joueur 1 · Murs 10").assertIsDisplayed()
-        compose.onNodeWithText("👑").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("plateau").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Réglages").performClick()
+        compose.onNodeWithText("Pion Joueur 1").performScrollTo()
+        compose.onNodeWithContentDescription("Pion 1 👑").performScrollTo().assertIsSelected()
+        compose.onNodeWithText("ANNULER").performClick()
     }
 }
