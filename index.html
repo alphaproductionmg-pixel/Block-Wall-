@@ -3,638 +3,1376 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Mode classique — Quoridor 3D Futuriste</title>
+  <title>WALL BLOCK // Quaridor Édition</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    /* Reset et fond sci-fi */
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
-    body {
+    :root {
+      --bg-carbon: #090d16;
+      --bg-panel: #111827;
+      --cyan: #00e5ff;
+      --amber: #f59e0b;
+      --crimson: #ef4444;
+      --lime: #84cc16;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
       margin: 0;
       padding: 0;
-      min-height: 100dvh;
-      font-family: 'Inter', sans-serif;
-      background:
-        radial-gradient(circle at 50% 0%, rgba(255, 59, 92, 0.14) 0%, transparent 38%),
-        radial-gradient(circle at 50% 100%, rgba(0, 212, 255, 0.16) 0%, transparent 40%),
-        linear-gradient(180deg, #070a13 0%, #0b1120 45%, #070a13 100%);
-      color: #f1f5f9;
-      overflow: hidden;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    body.light-ambient {
-      background:
-        radial-gradient(circle at 50% 0%, rgba(255, 70, 100, 0.22) 0%, transparent 42%),
-        radial-gradient(circle at 50% 100%, rgba(0, 212, 255, 0.24) 0%, transparent 44%),
-        linear-gradient(180deg, #11182c 0%, #192440 50%, #11182c 100%);
-    }
-
-    .extra-player { min-height:42px; border-radius:12px; padding:6px 9px; display:flex; align-items:center; justify-content:space-between; font-size:11px; font-weight:800; background:rgba(15,23,42,.82); border:1px solid var(--pc); box-shadow:0 0 12px color-mix(in srgb,var(--pc) 35%,transparent); }
-    .player-actions { display:flex; gap:6px; margin:3px 0 2px; }
-    .mini-action { flex:1; min-height:30px; border-radius:9px; padding:5px 7px; color:#eafaff; background:linear-gradient(180deg,#12243a,#0b1424); border:1px solid #64748b66; font-size:10px; font-weight:850; letter-spacing:.04em; box-shadow:0 3px 0 #030712; cursor:pointer; }
-    .mini-action.confirm { border-color:#34d39988; color:#a7f3d0; }
-    .mini-action.cancel { border-color:#fb718588; color:#fecdd3; }
-    .mini-action:disabled { opacity:.35; filter:grayscale(.6); cursor:not-allowed; }
-    .extra-player { display:flex; flex-direction:column; gap:5px; align-items:stretch; min-width:0; }
-    .extra-player .player-actions { margin:0; }
-    .main-menu { position:fixed; inset:0; z-index:40; display:grid; place-items:center; padding:18px; background:radial-gradient(ellipse at 50% 15%,#183b54a8,transparent 52%),#060a13ed; backdrop-filter:blur(12px); }
-    body.playing .main-menu { display:none; } body:not(.playing) .app-shell { visibility:hidden; }
-    .menu-card { width:min(100%,430px); padding:30px 24px 22px; border:1px solid #38bdf855; border-radius:24px; background:linear-gradient(155deg,#101d31ef,#090f1cf5); box-shadow:0 25px 70px #000b,inset 0 1px #ffffff18,0 0 38px #00d4ff18; text-align:center; }
-    .menu-logo { font:900 20px Orbitron,system-ui; letter-spacing:.12em; text-shadow:0 0 16px #38bdf899; } .menu-logo span { color:#00d4ff; }
-    .menu-kicker { margin:10px 0 8px; color:#68dbf4; font:700 9px Orbitron,system-ui; letter-spacing:.2em; }
-    .menu-card h1 { margin:0; font:800 27px Orbitron,system-ui; } .menu-copy { color:#9fb2c9; font-size:12px; margin:10px 0 20px; }
-    .menu-options { display:grid; gap:10px; }
-    .mode-card { position:relative; min-height:68px; display:grid; grid-template-columns:42px 1fr 20px; grid-template-rows:1fr 1fr; column-gap:10px; align-items:center; text-align:left; padding:10px 13px; border-radius:14px; border:1px solid #64748b55; background:linear-gradient(110deg,#14233a,#0d1728); color:#eef8ff; cursor:pointer; transition:.18s; }
-    .mode-card:hover { transform:translateY(-2px); border-color:#38bdf8; box-shadow:0 0 18px #00d4ff30; } .mode-card.solo { border-color:#00d4ff7a; background:linear-gradient(110deg,#12394a,#10172b); }
-    .mode-icon { grid-row:1 / 3; width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#00d4ff1b;color:#62e5ff;font-size:21px; } .mode-card strong { align-self:end;font-size:13px; } .mode-card small { align-self:start;color:#92a8c1;font-size:10px; } .mode-arrow { grid-column:3;grid-row:1 / 3;color:#6ddcf4;font-size:20px; }
-    .menu-foot { margin-top:18px;color:#72869e;font:700 8px Orbitron,system-ui;letter-spacing:.1em; } .menu-foot span { color:#00d4ff;margin:0 5px; }
-    @media(max-height:620px){.menu-card{padding:18px}.menu-copy{margin:6px 0 12px}.mode-card{min-height:56px}.menu-foot{margin-top:12px}}
-    .font-sci { font-family: 'Orbitron', sans-serif; }
-    /* Fallbacks locaux : cadres et jetons restent visibles même si les polices/CDN ne chargent pas */
-    .player-card { min-height:56px; background-clip:padding-box; }
-    .player-card > div:first-child { display:flex; align-items:center; gap:10px; }
-    .player-card > div:first-child > div:first-child { width:34px; height:34px; flex:0 0 34px; border-radius:10px; border:1px solid #ffffff75; box-shadow:0 0 14px currentColor,inset 0 1px 3px #ffffff88; }
-    #boardGrid > .cell { min-width:0; min-height:0; overflow:visible; }
-    #boardGrid .pawn { display:flex !important; width:78%; height:78%; min-width:15px; min-height:15px; align-items:center; justify-content:center; border:2px solid #ffffffb5; border-radius:50%; z-index:25; opacity:1; visibility:visible; }
-    #boardGrid .pawn span { display:block; color:#fff; font-weight:900; text-shadow:0 1px 4px #000; }
-    .board-3d-wrap { border:2px solid rgba(56,189,248,.72); }
-    @keyframes pawnSlide { from { transform:translate3d(var(--from-x),var(--from-y),14px) scale(.88); } to { transform:translate3d(0,0,14px) scale(1); } }
-    #boardGrid .pawn.sliding { animation:pawnSlide .34s cubic-bezier(.2,.8,.25,1) both; }
-    @media(max-height:700px){ .app-shell{gap:4px;padding-top:6px;padding-bottom:6px}.board-3d-wrap{width:min(86vw,calc(100dvh - 330px),430px)} }
-
-    /* Grille de fond holographique subtile */
-    .bg-cyber-grid {
-      position: fixed;
-      inset: 0;
+      min-height: 100vh;
+      background-color: var(--bg-carbon);
       background-image:
-        linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
-      background-size: 28px 28px;
-      pointer-events: none;
-      z-index: 0;
+        radial-gradient(circle at 12% 10%, rgba(0, 229, 255, 0.14), transparent 40%),
+        radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.15), transparent 42%),
+        radial-gradient(circle at 50% 100%, rgba(132, 204, 22, 0.08), transparent 48%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.014) 0px, rgba(255,255,255,0.014) 2px, transparent 2px, transparent 10px);
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
     }
 
-    /* Conteneur mobile principal */
-    .app-shell {
-      position: relative;
-      z-index: 1;
-      width: 100%;
-      max-width: 520px;
-      height: 100dvh;
-      max-height: 920px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 10px 12px 12px;
-      gap: 6px;
+    .font-arcade {
+      font-family: 'Chakra Petch', sans-serif;
     }
 
-    /* Effet glassmorphism futuriste */
-    .glass-panel {
-      background: rgba(15, 23, 42, 0.72);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+    .carbon-card {
+      background: linear-gradient(150deg, rgba(20, 29, 45, 0.94), rgba(9, 13, 22, 0.97));
       border: 1px solid rgba(148, 163, 184, 0.2);
       box-shadow:
-        0 8px 24px rgba(0, 0, 0, 0.5),
+        0 18px 45px rgba(0, 0, 0, 0.65),
         inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
     }
 
-    .hud-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-      background: rgba(18, 28, 48, 0.85);
-      border: 1px solid rgba(148, 163, 184, 0.26);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #e2e8f0;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12);
-      transition: all 0.18s ease;
-    }
-    .hud-btn:active { transform: translateY(2px) scale(0.95); }
-
-    /* Panneaux joueurs */
-    .player-card {
-      border-radius: 14px;
-      padding: 8px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      transition: all 0.3s ease;
+    .board-frame {
+      background: linear-gradient(180deg, #0d1422 0%, #070b12 100%);
+      border: 1.5px solid rgba(0, 229, 255, 0.34);
+      box-shadow:
+        0 0 0 1px rgba(245, 158, 11, 0.18),
+        0 24px 70px rgba(0, 0, 0, 0.85),
+        0 0 42px rgba(0, 229, 255, 0.14);
+      border-radius: 20px;
       position: relative;
       overflow: hidden;
     }
 
-    .player-red {
-      background: linear-gradient(135deg, rgba(60, 14, 24, 0.82), rgba(20, 12, 24, 0.88));
-      border: 1px solid rgba(255, 59, 92, 0.38);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
-    }
-    .player-red.active-turn {
-      border-color: #ff4566;
-      box-shadow:
-        0 0 20px rgba(255, 59, 92, 0.45),
-        inset 0 0 16px rgba(255, 59, 92, 0.2);
-    }
-
-    .player-blue {
-      background: linear-gradient(135deg, rgba(10, 34, 62, 0.85), rgba(12, 20, 36, 0.9));
-      border: 1px solid rgba(0, 212, 255, 0.38);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
-    }
-    .player-blue.active-turn {
-      border-color: #00d4ff;
-      box-shadow:
-        0 0 20px rgba(0, 212, 255, 0.45),
-        inset 0 0 16px rgba(0, 212, 255, 0.2);
-    }
-
-    /* Barres d'énergie (murs restants) */
-    .energy-bar {
-      width: 4px;
-      height: 14px;
-      border-radius: 2px;
-      transition: all 0.25s ease;
-    }
-    .energy-bar.red {
-      background: #ff4769;
-      box-shadow: 0 0 8px #ff4769;
-    }
-    .energy-bar.blue {
-      background: #00d4ff;
-      box-shadow: 0 0 8px #00d4ff;
-    }
-    .energy-bar.empty {
-      background: rgba(148, 163, 184, 0.16);
-      box-shadow: none;
-    }
-
-    /* Boutons d'orientation */
-    .orient-btn {
-      flex: 1;
-      height: 36px;
-      border-radius: 11px;
-      font-size: 13px;
+    .btn-arcade {
+      font-family: 'Chakra Petch', sans-serif;
       font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      background: rgba(15, 25, 44, 0.78);
-      border: 1px solid rgba(100, 116, 139, 0.35);
-      color: #cbd5e1;
-      box-shadow: 0 4px 0 rgba(4, 8, 18, 0.9), inset 0 1px 0 rgba(255,255,255,0.08);
-      transition: all 0.15s ease;
-    }
-    .orient-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(4, 8, 18, 0.9); }
-
-    .orient-btn.selected-blue {
-      background: linear-gradient(180deg, rgba(14, 116, 168, 0.65), rgba(8, 60, 96, 0.85));
-      border-color: #38bdf8;
-      color: #e0f2fe;
-      box-shadow: 0 0 14px rgba(0, 212, 255, 0.38), 0 4px 0 #072940, inset 0 1px 0 rgba(255,255,255,0.25);
-    }
-    .orient-btn.selected-red {
-      background: linear-gradient(180deg, rgba(190, 24, 60, 0.65), rgba(95, 16, 36, 0.85));
-      border-color: #fb7185;
-      color: #ffe4e6;
-      box-shadow: 0 0 14px rgba(255, 59, 92, 0.38), 0 4px 0 #3f0a17, inset 0 1px 0 rgba(255,255,255,0.25);
-    }
-
-    /* Boutons d'action 3D en bas */
-    .btn-confirm {
-      flex: 1.1;
-      height: 44px;
-      border-radius: 12px;
-      font-weight: 800;
       letter-spacing: 0.06em;
-      font-size: 13px;
-      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
-      color: #ecfdf5;
-      border: 1px solid #34d399;
-      box-shadow: 0 5px 0 #064e3b, 0 0 22px rgba(16, 185, 129, 0.45), inset 0 1px 0 rgba(255,255,255,0.35);
-      transition: all 0.14s ease;
+      text-transform: uppercase;
+      border-radius: 12px;
+      transition: transform 0.14s ease, box-shadow 0.18s ease, filter 0.18s ease, background 0.18s ease;
+      cursor: pointer;
     }
-    .btn-confirm:active:not(:disabled) {
-      transform: translateY(3px);
-      box-shadow: 0 2px 0 #064e3b, 0 0 12px rgba(16, 185, 129, 0.35);
+
+    .btn-arcade:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
     }
-    .btn-confirm:disabled {
-      opacity: 0.42;
-      filter: grayscale(0.45);
-      box-shadow: 0 4px 0 #0f172a;
+
+    .btn-arcade:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-arcade:disabled {
+      opacity: 0.45;
       cursor: not-allowed;
     }
 
-    .btn-cancel {
-      flex: 0.9;
-      height: 44px;
-      border-radius: 12px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      font-size: 13px;
-      background: linear-gradient(180deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.92));
-      color: #94a3b8;
-      border: 1px solid rgba(100, 116, 139, 0.35);
-      box-shadow: 0 5px 0 #020617, inset 0 1px 0 rgba(255,255,255,0.08);
-      transition: all 0.14s ease;
-    }
-    .btn-cancel:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #020617; }
-    .btn-cancel:disabled { opacity: 0.45; }
-
-    /* Scène 3D du plateau */
-    .stage-3d {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      perspective: 1000px;
-      min-height: 0;
+    .btn-cyan {
+      background: linear-gradient(135deg, #00e5ff 0%, #0284c7 100%);
+      color: #041019;
+      box-shadow: 0 8px 22px rgba(0, 229, 255, 0.3);
     }
 
-    .board-3d-wrap {
-      width: min(94vw, 430px);
-      aspect-ratio: 1 / 1;
-      transform: rotateX(0deg);
-      transform-style: preserve-3d;
-      position: relative;
-      border-radius: 18px;
-      padding: 8px;
-      background: linear-gradient(145deg, #162238 0%, #0b1220 60%, #070b14 100%);
-      border: 1.5px solid rgba(56, 189, 248, 0.4);
-      box-shadow:
-        0 18px 0 #050811,
-        0 20px 2px rgba(0, 212, 255, 0.2),
-        0 30px 44px rgba(0, 0, 0, 0.85),
-        inset 0 0 24px rgba(0, 212, 255, 0.14);
-      transition: transform 0.35s ease;
+    .btn-amber {
+      background: linear-gradient(135deg, #fbbf24 0%, #ea580c 100%);
+      color: #140802;
+      box-shadow: 0 8px 22px rgba(245, 158, 11, 0.3);
     }
 
-    /* Tranche latérale biseautée façon socle 3D */
-    .board-3d-wrap::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: 18px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      pointer-events: none;
+    .btn-ghost {
+      background: rgba(15, 23, 42, 0.88);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.28);
     }
 
-    .board-grid {
-      position: relative;
-      width: 100%;
-      height: 100%;
+    .pill-active-cyan {
+      background: rgba(0, 229, 255, 0.18);
+      border-color: #00e5ff;
+      color: #67e8f9;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.28);
+    }
+
+    .pill-active-amber {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: #f59e0b;
+      color: #fcd34d;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.28);
+    }
+
+    .emoji-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
       display: grid;
-      grid-template-columns: repeat(9, 1fr);
-      grid-template-rows: repeat(9, 1fr);
-      gap: 4px;
-      transform-style: preserve-3d;
-    }
-
-    /* Cases en relief 3D */
-    .cell {
-      position: relative;
-      border-radius: 6px;
-      background: linear-gradient(160deg, #1a2842 0%, #10192c 100%);
-      border: 1px solid rgba(71, 85, 105, 0.45);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.08),
-        0 2px 3px rgba(0, 0, 0, 0.65);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      place-items: center;
+      font-size: 1.15rem;
+      background: rgba(2, 6, 23, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
       cursor: pointer;
-      transition: all 0.16s ease;
-    }
-    .cell:hover {
-      border-color: rgba(56, 189, 248, 0.6);
-      background: linear-gradient(160deg, #213456 0%, #132038 100%);
+      transition: transform 0.14s ease, border-color 0.14s ease;
     }
 
-    /* Cases valides (points verts holographiques pulsants) */
-    .cell.valid-move {
-      background: rgba(16, 185, 129, 0.16);
-      border-color: rgba(52, 211, 153, 0.72);
-      box-shadow: 0 0 12px rgba(16, 185, 129, 0.35), inset 0 0 8px rgba(16, 185, 129, 0.25);
-    }
-    .valid-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 9999px;
-      background: #34d399;
-      box-shadow: 0 0 10px #34d399, 0 0 18px #10b981;
-      animation: pulseDot 1.3s infinite ease-in-out;
-    }
-    @keyframes pulseDot {
-      0%, 100% { transform: scale(0.9); opacity: 0.75; }
-      50% { transform: scale(1.25); opacity: 1; }
+    .emoji-btn:hover {
+      transform: scale(1.1);
+      border-color: rgba(255, 255, 255, 0.55);
     }
 
-    /* Pions 3D cylindriques holographiques */
-    .pawn {
-      position: relative;
-      width: 78%;
-      height: 78%;
-      border-radius: 9999px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Orbitron', sans-serif;
-      font-weight: 900;
-      font-size: 13px;
-      color: #ffffff;
-      transform: translateZ(14px);
-      z-index: 20;
-      transition: all 0.22s ease;
-    }
-    .pawn::before {
-      content: '';
-      position: absolute;
-      inset: -5px;
-      border-radius: 9999px;
-      border: 2px dashed currentColor;
-      animation: spinRing 6s linear infinite;
-      opacity: 0.85;
-    }
-    @keyframes spinRing {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
+    .emoji-btn.active-p1 {
+      border-color: #00e5ff;
+      background: rgba(0, 229, 255, 0.22);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.45);
+      transform: scale(1.1);
     }
 
-    .pawn-red {
-      color: #ff4769;
-      background: radial-gradient(circle at 35% 30%, #ff859d 0%, #e11d48 58%, #881337 100%);
-      box-shadow: 0 5px 0 #4c0519, 0 0 18px rgba(255, 59, 92, 0.85), inset 0 2px 4px rgba(255,255,255,0.45);
-    }
-    .pawn-red span { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
-
-    .pawn-blue {
-      color: #00d4ff;
-      background: radial-gradient(circle at 35% 30%, #7dd3fc 0%, #0284c7 58%, #0c4a6e 100%);
-      box-shadow: 0 5px 0 #082f49, 0 0 18px rgba(0, 212, 255, 0.85), inset 0 2px 4px rgba(255,255,255,0.45);
-    }
-    .pawn-blue span { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
-
-    /* Murs 3D néon extrudés */
-    .wall-layer {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      transform-style: preserve-3d;
-      z-index: 15;
+    .emoji-btn.active-p2 {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.22);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.45);
+      transform: scale(1.1);
     }
 
-    .wall-beam {
-      position: absolute;
+    .wall-slot {
+      height: 8px;
       border-radius: 4px;
-      transform: translateZ(10px);
       transition: all 0.2s ease;
     }
-    .wall-beam.red {
-      background: linear-gradient(90deg, #ff2a55, #ff6b8b, #ff2a55);
-      box-shadow: 0 3px 0 #7f1027, 0 0 14px rgba(255, 59, 92, 0.9), 0 0 22px rgba(255, 59, 92, 0.55);
-    }
-    .wall-beam.blue {
-      background: linear-gradient(90deg, #00b8ff, #7ce8ff, #00b8ff);
-      box-shadow: 0 3px 0 #064e70, 0 0 14px rgba(0, 212, 255, 0.9), 0 0 22px rgba(0, 212, 255, 0.55);
+
+    .wall-slot-p1 {
+      background: linear-gradient(90deg, #00e5ff, #38bdf8);
+      box-shadow: 0 0 8px rgba(0, 229, 255, 0.5);
     }
 
-    /* Prévisualisation fantôme du mur + coche verte */
-    .wall-beam.preview {
-      opacity: 0.75;
-      border: 1px dashed #ffffff;
-      animation: glowPreview 1s infinite alternate ease-in-out;
-    }
-    @keyframes glowPreview {
-      from { opacity: 0.55; }
-      to { opacity: 0.95; }
-    }
-    .wall-check {
-      position: absolute;
-      width: 20px;
-      height: 20px;
-      border-radius: 9999px;
-      background: #10b981;
-      color: #fff;
-      font-size: 12px;
-      font-weight: 900;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 0 12px #34d399;
-      transform: translate(-50%, -140%) translateZ(20px);
-      z-index: 30;
+    .wall-slot-p2 {
+      background: linear-gradient(90deg, #f59e0b, #fb7185);
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
     }
 
-    /* Zones cliquables invisibles aux intersections pour placer les murs */
-    .wall-slot {
-      position: absolute;
-      width: 14%;
-      height: 14%;
-      transform: translate(-50%, -50%) translateZ(6px);
-      pointer-events: auto;
-      cursor: pointer;
-      border-radius: 9999px;
+    .wall-slot-empty {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(100, 116, 139, 0.25);
     }
 
-    /* Modale de victoire / message sans alert() */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(3, 7, 18, 0.8);
-      backdrop-filter: blur(8px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 50;
-      padding: 20px;
+    canvas#boardCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
     }
-    .modal-overlay.show { display: flex; }
 
-    /* Trois colonnes équilibrées : les joueurs entourent le plateau centré. */
-    body { overflow: hidden; }
-    .app-shell { max-width: none; max-height: none; padding: 8px;
-      display: grid; grid-template-rows: 38px minmax(0, 1fr);
-      grid-template-columns: minmax(0, 1fr) minmax(0, min(44vw, calc(100dvh - 56px))) minmax(0, 1fr);
-      gap: 6px; }
-    .app-shell > header { grid-column: 1 / -1; display: flex; align-items: center;
-      justify-content: space-between; gap: 6px; }
-    .app-shell > header > div:last-child { display: flex; gap: 4px; }
-    .hud-btn svg { width: 16px; height: 16px; }
-    .player-side { min-width: 0; min-height: 0; overflow-y: auto; display: flex;
-      flex-direction: column; gap: 6px; padding: 2px; }
-    .player-side > section { display: flex; flex-direction: column; gap: 6px; transform: none; }
-    .player-side > section > div:last-child { display: flex; gap: 4px; }
-    .player-card { padding: 6px; }
-    .player-card > div:first-child { min-width: 0; gap: 4px; }
-    .player-card .tracking-wide { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .orient-btn { min-width: 0; font-size: 10px; }
-    .mini-action { min-width: 0; font-size: 9px; padding: 5px 2px; }
-    .extra-players { grid-template-columns: 1fr; gap: 6px; }
-    .stage-3d { min-width: 0; min-height: 0; }
-    .board-3d-wrap { width: 100%; max-width: none; flex-shrink: 0; }
-    .game-notice { margin: 0; min-height: 20px; color: #a5f3fc; font-size: 12px; font-weight: 700; }
-    .undo-button { min-height: 38px; border-radius: 10px; border: 1px solid #64748b88;
-      background: #14233a; color: #e2e8f0; font-weight: 700; cursor: pointer; }
-    .main-menu { overflow-y: auto; }
-    @media (orientation: landscape) and (max-height: 600px) {
-      .menu-card { width: min(98%, 850px); max-height: 96dvh; overflow-y: auto; padding: 10px 16px; }
-      .menu-options { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-      .mode-card { min-height: 70px; }
-      .menu-copy, .menu-kicker { margin: 3px 0; }
-      .menu-card h1 { font-size: 19px; }
-      .menu-foot { margin-top: 6px; }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
     }
-    .rotate-prompt { display: none; }
-    @media (orientation: portrait) and (max-width: 700px) {
-      .rotate-prompt { display: grid; place-items: center; position: fixed; inset: 0; z-index: 100;
-        padding: 30px; text-align: center; color: #e0f2fe; background: #070a13f7;
-        font: 700 20px system-ui; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.5);
+      border-radius: 999px;
     }
   </style>
 </head>
-<body>
-  <div class="bg-cyber-grid"></div>
+<body class="min-h-screen flex flex-col items-center px-3 py-3 sm:px-5 sm:py-4 gap-3">
 
-  <section id="mainMenu" class="main-menu"><div class="menu-card"><div class="menu-logo">QUORIDOR <span>3D</span></div><p class="menu-kicker">STRATÉGIE · FUTURISTE · 3D</p><h1>Choisis ton mode</h1><p class="menu-copy">Trace ta route, anticipe les coups et atteins l’autre rive.</p><div class="menu-options"><button class="mode-card solo" data-mode="ai"><span class="mode-icon">◉</span><strong>1 joueur vs ordinateur</strong><small>Affronte une IA stratégique</small><span class="mode-arrow">→</span></button><button class="mode-card" data-mode="local2"><span class="mode-icon">⚡</span><strong>2 joueurs</strong><small>Une partie en duel local</small><span class="mode-arrow">→</span></button><button class="mode-card" data-mode="local4"><span class="mode-icon">✦</span><strong>4 joueurs</strong><small>Le chaos sur le plateau</small><span class="mode-arrow">→</span></button></div><div class="menu-foot">MURS ILLIMITÉS <span>·</span> UN CHEMIN RESTE TOUJOURS OUVERT</div></div></section>
-  <div class="rotate-prompt" role="status">Tournez votre appareil pour jouer en mode paysage ↻</div>
-  <main class="app-shell">
-    <header class="flex items-center justify-between px-1">
-      <button id="btnBack" class="hud-btn" title="Retour">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-        </svg>
+  <!-- Barre Supérieure -->
+  <header class="w-full max-w-6xl carbon-card px-4 py-3 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-400 via-slate-900 to-amber-500 p-[2px] shadow-lg shadow-cyan-500/20">
+        <div class="w-full h-full rounded-[10px] bg-slate-950 flex items-center justify-center font-arcade text-lg font-bold text-cyan-300">
+          WB
+        </div>
+      </div>
+      <div>
+        <h1 class="font-arcade text-xl sm:text-2xl font-bold tracking-wider uppercase leading-none bg-gradient-to-r from-cyan-300 via-white to-amber-400 bg-clip-text text-transparent">
+          WALL BLOCK // QUORIDOR
+        </h1>
+        <p class="text-[11px] text-slate-400 tracking-widest uppercase mt-0.5">
+          Stratégie 9×9 • Murs & Sauts Tactiques
+        </p>
+      </div>
+    </div>
+
+    <!-- Modes & Difficulté -->
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex bg-slate-950/90 p-1 rounded-xl border border-slate-800">
+        <button id="modeAI" type="button" class="btn-arcade px-3 py-1.5 text-xs pill-active-cyan">
+          1J vs IA
+        </button>
+        <button id="modePVP" type="button" class="btn-arcade px-3 py-1.5 text-xs text-slate-400">
+          2 Joueurs
+        </button>
+      </div>
+
+      <select id="aiDifficulty" class="bg-slate-950 border border-slate-700 text-slate-200 font-arcade text-xs uppercase rounded-xl px-3 py-2 focus:outline-none focus:border-cyan-400">
+        <option value="easy">IA : Facile</option>
+        <option value="medium" selected>IA : Tactique</option>
+        <option value="hard">IA : Maître</option>
+      </select>
+
+      <div class="flex bg-slate-950/90 p-1 rounded-xl border border-slate-800">
+        <button id="wallModeInf" type="button" class="btn-arcade px-2.5 py-1.5 text-xs pill-active-amber">
+          Murs ∞
+        </button>
+        <button id="wallMode10" type="button" class="btn-arcade px-2.5 py-1.5 text-xs text-slate-400">
+          10 Murs
+        </button>
+      </div>
+
+      <button id="btnRules" type="button" class="btn-ghost btn-arcade px-3 py-2 text-xs">
+        Règles
       </button>
+      <button id="btnSound" type="button" class="btn-ghost btn-arcade px-3 py-2 text-xs">
+        🔊 Son
+      </button>
+    </div>
+  </header>
 
-      <div style="display:flex;align-items:center;gap:8px"><h1 class="font-sci text-sm sm:text-base font-bold tracking-wider text-white drop-shadow-[0_0_10px_rgba(56,189,248,0.5)]">Mode classique</h1><select id="playerCount" class="hud-btn" style="width:auto;height:34px;padding:0 7px;font-size:10px"><option value="2">2 JOUEURS</option><option value="4">4 JOUEURS</option></select></div>
+  <!-- Layout Principal -->
+  <main class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-      <div class="flex items-center gap-2">
-        <button id="btnSound" class="hud-btn" title="Activer ou couper le son" aria-label="Son">🔊</button>
-        <button id="btnTheme" class="hud-btn" title="Luminosité">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-          </svg>
-        </button>
-        <button id="btnReset" class="hud-btn" title="Réinitialiser">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-        </button>
-      </div>
-    </header>
-    <aside class="player-side player-side-left" aria-label="Joueurs à gauche">
-    <!-- 4. Zone Joueur 1 : Blue Pulse -->
-    <section class="flex flex-col gap-2">
-      <div id="panelBlue" class="player-card player-blue active-turn">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-sky-700 flex items-center justify-center font-sci font-black text-white shadow-[0_0_12px_rgba(0,212,255,0.8)]">
-            B
+    <!-- Colonne Gauche : Joueur 1 & Actions -->
+    <aside class="lg:col-span-3 flex flex-col gap-3">
+      <!-- Carte Joueur 1 -->
+      <div id="cardP1" class="carbon-card p-4 border-l-4 border-l-cyan-400 transition-all">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2.5">
+            <div id="p1Avatar" class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-400/60 flex items-center justify-center text-2xl shadow-[0_0_16px_rgba(0,229,255,0.3)]">
+              🦁
+            </div>
+            <div>
+              <div class="font-arcade text-sm font-bold uppercase text-cyan-300">Joueur 1</div>
+              <div class="text-[11px] text-slate-400">Objectif : Ligne du haut ↑</div>
+            </div>
           </div>
-          <span class="font-bold text-sm text-cyan-50 tracking-wide">Blue Pulse</span>
+          <span id="p1Dist" class="font-arcade text-xs px-2 py-1 rounded-lg bg-slate-950 border border-cyan-500/30 text-cyan-300">
+            8 pas
+          </span>
         </div>
-        <div class="flex items-center gap-2">
-          <div id="blueBars" class="flex items-center gap-[3px]"></div>
-          <span id="blueCount" class="font-sci font-bold text-sm text-cyan-300 w-5 text-right">10</span>
+
+        <div class="mt-3">
+          <div class="flex justify-between text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">
+            <span>Murs restants</span>
+            <span id="p1WallsText" class="font-arcade text-cyan-300 font-bold">∞</span>
+          </div>
+          <div id="p1WallSlots" class="grid grid-cols-10 gap-1"></div>
+        </div>
+
+        <div class="mt-3 pt-3 border-t border-slate-800/90">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">Émoji Pion J1</div>
+          <div id="p1EmojiPicker" class="flex flex-wrap gap-1.5"></div>
         </div>
       </div>
 
-      <div class="player-actions" id="blueActions"></div>
-      <div class="flex items-center gap-2.5">
-        <button id="blueH" class="orient-btn">
-          <span class="inline-block w-3.5 h-[3px] rounded bg-current"></span> Horizontal
+      <!-- Commandes de Tour -->
+      <div class="carbon-card p-4 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <span class="font-arcade text-xs uppercase tracking-wider text-slate-300">Action Mur</span>
+          <span id="wallOrientBadge" class="font-arcade text-xs px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300">
+            HORIZONTAL
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnToolMove" type="button" class="btn-cyan btn-arcade py-2.5 text-xs">
+            ♟ Déplacer
+          </button>
+          <button id="btnToolWall" type="button" class="btn-ghost btn-arcade py-2.5 text-xs">
+            🧱 Poser Mur
+          </button>
+        </div>
+
+        <button id="btnRotate" type="button" class="btn-amber btn-arcade py-2 text-xs w-full">
+          ↻ Pivoter Mur (Touche R)
         </button>
-        <button id="blueV" class="orient-btn">
-          <span class="inline-block w-[3px] h-3.5 rounded bg-current"></span> Vertical
-        </button>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="btnUndo" type="button" class="btn-ghost btn-arcade py-2 text-xs">
+            ↶ Annuler
+          </button>
+          <button id="btnRestart" type="button" class="btn-ghost btn-arcade py-2 text-xs">
+            ⟳ Reset
+          </button>
+        </div>
       </div>
 
-    </section>
-      <div id="extraPlayersLeft" class="extra-players" style="display:none"></div>
-      <p id="notice" class="game-notice" role="status" aria-live="polite"></p>
-      <button id="btnUndo" class="undo-button">⟲ Annuler le coup</button>
+      <!-- Stats locales -->
+      <div class="carbon-card p-4">
+        <div class="font-arcade text-xs uppercase tracking-wider text-slate-400 mb-2">Statistiques Locales</div>
+        <div class="grid grid-cols-2 gap-2 text-center">
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2">
+            <div class="text-[10px] text-slate-400 uppercase">Victoires J1</div>
+            <div id="statP1Wins" class="font-arcade text-lg font-bold text-cyan-300">0</div>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2">
+            <div class="text-[10px] text-slate-400 uppercase">Victoires J2</div>
+            <div id="statP2Wins" class="font-arcade text-lg font-bold text-amber-400">0</div>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2">
+            <div class="text-[10px] text-slate-400 uppercase">Parties</div>
+            <div id="statGames" class="font-arcade text-lg font-bold text-slate-200">0</div>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2">
+            <div class="text-[10px] text-slate-400 uppercase">Murs posés</div>
+            <div id="statWallsPlaced" class="font-arcade text-lg font-bold text-lime-400">0</div>
+          </div>
+        </div>
+      </div>
     </aside>
-    <!-- 3. Plateau 3D futuriste 9x9 -->
-    <section class="stage-3d">
-      <div class="board-3d-wrap">
-        <div id="boardGrid" class="board-grid"></div>
-        <div id="wallLayer" class="wall-layer"></div>
-      </div>
-    </section>
-    <aside class="player-side player-side-right" aria-label="Joueurs à droite">
-    <!-- 2. Zone Joueur 2 : Red Magma -->
-    <section class="flex flex-col gap-2">
-      <div id="panelRed" class="player-card player-red">
+
+    <!-- Centre : Plateau Quaridor 9x9 -->
+    <section class="lg:col-span-6 flex flex-col items-center gap-2.5">
+      <!-- Bannière de tour -->
+      <div class="w-full carbon-card px-4 py-2.5 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-rose-500 to-red-700 flex items-center justify-center font-sci font-black text-white shadow-[0_0_12px_rgba(255,59,92,0.8)]">
-            R
-          </div>
-          <span class="font-bold text-sm text-rose-50 tracking-wide">Red Magma</span>
+          <span id="turnDot" class="w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_10px_#00e5ff]"></span>
+          <span id="turnLabel" class="font-arcade text-sm sm:text-base font-bold uppercase tracking-wider text-cyan-300">
+            Tour du Joueur 1
+          </span>
         </div>
-        <div class="flex items-center gap-2">
-          <div id="redBars" class="flex items-center gap-[3px]"></div>
-          <span id="redCount" class="font-sci font-bold text-sm text-rose-300 w-5 text-right">10</span>
-        </div>
+        <span id="statusHint" class="text-xs text-slate-300 font-medium">
+          Clique sur une case verte ou pose un mur
+        </span>
       </div>
 
-      <div class="player-actions" id="redActions"></div>
-      <div class="flex items-center gap-2.5">
-        <button id="redH" class="orient-btn">
-          <span class="inline-block w-3.5 h-[3px] rounded bg-current"></span> Horizontal
-        </button>
-        <button id="redV" class="orient-btn">
-          <span class="inline-block w-[3px] h-3.5 rounded bg-current"></span> Vertical
-        </button>
+      <!-- Canvas Plateau -->
+      <div id="boardWrapper" class="board-frame w-full aspect-square max-w-[660px]">
+        <canvas id="boardCanvas"></canvas>
+
+        <!-- Toast feedback -->
+        <div id="toastMsg" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-slate-950/95 border border-rose-500/70 text-rose-200 font-arcade text-xs tracking-wider uppercase opacity-0 transition-opacity duration-200 z-20">
+        </div>
+
+        <!-- Overlay Victoire -->
+        <div id="winOverlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-5 z-30">
+          <div class="carbon-card max-w-sm w-full p-6 text-center border border-amber-400/40">
+            <div id="winEmoji" class="text-6xl mb-2">🏆</div>
+            <h2 id="winTitle" class="font-arcade text-2xl font-bold uppercase text-amber-300 mb-1">
+              Victoire !
+            </h2>
+            <p id="winDesc" class="text-sm text-slate-300 mb-5">
+              Objectif atteint en 14 coups.
+            </p>
+            <button id="btnPlayAgain" type="button" class="btn-cyan btn-arcade w-full py-3 text-sm">
+              Nouvelle Manche
+            </button>
+          </div>
+        </div>
       </div>
     </section>
 
-      <div id="extraPlayers" class="extra-players" style="display:none"></div>
+    <!-- Colonne Droite : Joueur 2 / IA & Historique -->
+    <aside class="lg:col-span-3 flex flex-col gap-3">
+      <!-- Carte Joueur 2 -->
+      <div id="cardP2" class="carbon-card p-4 border-l-4 border-l-amber-400 transition-all">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2.5">
+            <div id="p2Avatar" class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-400/60 flex items-center justify-center text-2xl shadow-[0_0_16px_rgba(245,158,11,0.3)]">
+              🐉
+            </div>
+            <div>
+              <div id="p2Name" class="font-arcade text-sm font-bold uppercase text-amber-300">IA Tactique</div>
+              <div class="text-[11px] text-slate-400">Objectif : Ligne du bas ↓</div>
+            </div>
+          </div>
+          <span id="p2Dist" class="font-arcade text-xs px-2 py-1 rounded-lg bg-slate-950 border border-amber-500/30 text-amber-300">
+            8 pas
+          </span>
+        </div>
+
+        <div class="mt-3">
+          <div class="flex justify-between text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">
+            <span>Murs restants</span>
+            <span id="p2WallsText" class="font-arcade text-amber-300 font-bold">∞</span>
+          </div>
+          <div id="p2WallSlots" class="grid grid-cols-10 gap-1"></div>
+        </div>
+
+        <div class="mt-3 pt-3 border-t border-slate-800/90">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">Émoji Pion J2 / IA</div>
+          <div id="p2EmojiPicker" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Journal des coups -->
+      <div class="carbon-card p-4 flex flex-col h-[280px]">
+        <div class="flex items-center justify-between mb-2">
+          <span class="font-arcade text-xs uppercase tracking-wider text-slate-300">Journal Tactique</span>
+          <span id="moveCount" class="font-arcade text-xs text-slate-400">0 coups</span>
+        </div>
+        <div id="historyLog" class="custom-scroll flex-1 overflow-y-auto space-y-1.5 pr-1 text-xs">
+          <div class="text-slate-500 italic">La partie commence. À toi de jouer !</div>
+        </div>
+      </div>
     </aside>
   </main>
 
-  <!-- Modale de fin de partie / notification -->
-  <div id="modalOverlay" class="modal-overlay">
-    <div class="glass-panel rounded-2xl p-6 max-w-xs w-full text-center border border-cyan-400/40">
-      <h2 id="modalTitle" class="font-sci text-xl font-black mb-2 text-cyan-300">VICTOIRE</h2>
-      <p id="modalMsg" class="text-sm text-slate-200 mb-5"></p>
-      <button id="modalAction" class="btn-confirm w-full">NOUVELLE PARTIE</button>
+  <!-- Modal Règles -->
+  <div id="rulesModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="carbon-card max-w-lg w-full p-6 border border-cyan-400/35">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-arcade text-xl font-bold uppercase text-cyan-300">Règles de Wall Block (Quaridor)</h2>
+        <button id="btnCloseRules" type="button" class="btn-ghost btn-arcade px-3 py-1 text-xs">✕</button>
+      </div>
+      <ul class="space-y-2.5 text-sm text-slate-300 leading-relaxed">
+        <li><strong class="text-white">But :</strong> Être le premier à atteindre la ligne opposée (J1 en haut, J2 en bas).</li>
+        <li><strong class="text-cyan-300">Déplacement :</strong> 1 case orthogonale. Face à l'adversaire, tu peux <strong>sauter par-dessus</strong> (ou en diagonale si un mur bloque derrière).</li>
+        <li><strong class="text-amber-300">Murs (∞ ou 10) :</strong> En mode <strong>Murs ∞</strong>, pose autant de murs que souhaité pour sculpter un labyrinthe. Appuie sur <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-xs">R</kbd> pour pivoter.</li>
+        <li><strong class="text-rose-400">Validation BFS :</strong> Il est interdit d'enfermer complètement un joueur ; tout mur bloquant le dernier chemin est refusé.</li>
+      </ul>
     </div>
   </div>
 
   <script>
-    const SIZE=9, COLORS=['blue','red','gold','violet'], NAMES=['Blue Pulse','Red Magma','Solar Flare','Violet Nova'], GOALS=['le haut','le bas','la gauche','la droite'];let gameMode='local2';const playerName=i=>gameMode==='ai'&&i===1?'Ordinateur':NAMES[i];
-    const $=id=>document.getElementById(id); let state={},soundOn=true,audioCtx=null;
-    const boardGrid=$('boardGrid'),wallLayer=$('wallLayer');
-    function initGame(){const count=gameMode==='ai'?2:+$('playerCount').value;state={count,turn:0,pawns:[{r:8,c:4},{r:0,c:4}],walls:[],preview:null,orientation:'H',wallMode:false,over:false,undo:[]};if(count===4)state.pawns.push({r:4,c:0},{r:4,c:8});$('modalOverlay').classList.remove('show');render()}
-    function blocked(r,c,nr,nc,extra=null){if(nr<0||nr>=9||nc<0||nc>=9)return true;const hit=w=>nr===r?(w.o==='V'&&w.c===Math.min(c,nc)&&(w.r===r||w.r===r-1)):(w.o==='H'&&w.r===Math.min(r,nr)&&(w.c===c||w.c===c-1));return state.walls.some(hit)||(extra&&hit(extra))}
-    function moves(i){const p=state.pawns[i],out=[];for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){let r=p.r+dr,c=p.c+dc;if(r<0||r>8||c<0||c>8||blocked(p.r,p.c,r,c))continue;let j=state.pawns.findIndex((q,k)=>k!==i&&q.r===r&&q.c===c);if(j<0){out.push({r,c});continue}let jr=r+dr,jc=c+dc;if(jr>=0&&jr<9&&jc>=0&&jc<9&&!blocked(r,c,jr,jc)&&!state.pawns.some((q,k)=>k!==i&&k!==j&&q.r===jr&&q.c===jc)){out.push({r:jr,c:jc});continue}for(const [sr,sc] of [[dc,dr],[-dc,-dr]]){let ar=r+sr,ac=c+sc;if(ar>=0&&ar<9&&ac>=0&&ac<9&&!blocked(r,c,ar,ac)&&!state.pawns.some((q,k)=>k!==i&&q.r===ar&&q.c===ac))out.push({r:ar,c:ac})}}return out}
-    function goal(p,i){return i===0?p.r===0:i===1?p.r===8:i===2?p.c===8:p.c===0}
-    function pathExists(i,w){let start=state.pawns[i],q=[start],seen=new Set([start.r+','+start.c]);while(q.length){let p=q.shift();if(goal(p,i))return true;for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){let r=p.r+dr,c=p.c+dc;if(r<0||r>=9||c<0||c>=9||blocked(p.r,p.c,r,c,w))continue;let k=r+','+c;if(!seen.has(k)){seen.add(k);q.push({r,c})}}}return false}
-    function canPlaceWall(w){if(w.r<0||w.c<0||w.r>7||w.c>7)return false;if(state.walls.some(x=>x.r===w.r&&x.c===w.c))return false;if(w.o==='H'&&state.walls.some(x=>x.o==='H'&&x.r===w.r&&Math.abs(x.c-w.c)===1))return false;if(w.o==='V'&&state.walls.some(x=>x.o==='V'&&x.c===w.c&&Math.abs(x.r-w.r)===1))return false;return state.pawns.every((_,i)=>pathExists(i,w))}
-    function save(){state.undo.push(JSON.stringify({pawns:state.pawns,walls:state.walls,turn:state.turn,over:state.over}));}
-    function move(r,c,fromAI=false){if(state.over||state.preview||state.wallMode||(gameMode==='ai'&&state.turn===1&&!fromAI)||!moves(state.turn).some(m=>m.r===r&&m.c===c))return;save();playSound('move');state.moveFrom={i:state.turn,r:state.pawns[state.turn].r,c:state.pawns[state.turn].c};state.pawns[state.turn]={r,c};if(goal(state.pawns[state.turn],state.turn)){state.over=true;playSound('win');render();$('modalTitle').textContent=playerName(state.turn).toUpperCase()+' GAGNE !';$('modalMsg').textContent=playerName(state.turn)+' a atteint '+GOALS[state.turn]+'.';$('modalOverlay').classList.add('show');return}state.turn=(state.turn+1)%state.count;render();scheduleAI()}
-    function distanceToGoal(start,i,extra=null){const q=[{...start,d:0}],seen=new Set([start.r+','+start.c]);while(q.length){const p=q.shift();if(goal(p,i))return p.d;for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){const r=p.r+dr,c=p.c+dc,k=r+','+c;if(r<0||r>8||c<0||c>8||seen.has(k)||blocked(p.r,p.c,r,c,extra))continue;seen.add(k);q.push({r,c,d:p.d+1})}}return 99}
-    function scheduleAI(){if(gameMode==='ai'&&state.turn===1&&!state.over&&!state.aiQueued){state.aiQueued=true;setTimeout(()=>{state.aiQueued=false;aiMove()},650)}}
-    function aiMove(){if(gameMode!=='ai'||state.turn!==1||state.over)return;const humanDist=distanceToGoal(state.pawns[0],0),aiDist=distanceToGoal(state.pawns[1],1);if(humanDist<=2){let choice=null,impact=0;for(let r=0;r<8;r++)for(let c=0;c<8;c++)for(const o of ['H','V']){const w={r,c,o,owner:1};if(!canPlaceWall(w))continue;const delay=distanceToGoal(state.pawns[0],0,w)-humanDist,own=distanceToGoal(state.pawns[1],1,w);if(delay>impact&&delay>=2&&own<=aiDist+1){choice=w;impact=delay}}if(choice){save();playSound('wall');state.walls.push(choice);state.turn=0;render();return}}const options=moves(1);if(!options.length)return;options.sort((a,b)=>distanceToGoal(a,1)-distanceToGoal(b,1));const best=options.filter(p=>distanceToGoal(p,1)===distanceToGoal(options[0],1));if(best.length){const pick=best[Math.floor(Math.random()*best.length)];move(pick.r,pick.c,true)}}
-    function chooseWall(r,c){if(state.over||!state.wallMode)return;const w={r,c,o:state.orientation,owner:state.turn};if(!canPlaceWall(w)){toast('Placement impossible : chaque joueur doit garder un chemin libre.');return}state.preview=w;render()}
-    function confirmWall(){if(!state.preview)return;save();playSound('wall');state.walls.push(state.preview);state.preview=null;state.wallMode=false;state.turn=(state.turn+1)%state.count;render();scheduleAI()}
-    function undo(){if(!state.undo.length){toast('Aucun coup à annuler.');return}const old=JSON.parse(state.undo.pop());Object.assign(state,old);state.preview=null;$('modalOverlay').classList.remove('show');render()}
-    function playSound(type){if(!soundOn)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const seq=type==='win'?[523,659,784,1047]:type==='wall'?[240,360]:[420,620];seq.forEach((hz,k)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type==='wall'?'triangle':'sine';o.frequency.value=hz;g.gain.setValueAtTime(.0001,audioCtx.currentTime+k*.09);g.gain.exponentialRampToValueAtTime(type==='win'?.12:.055,audioCtx.currentTime+k*.09+.015);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+k*.09+.15);o.connect(g);g.connect(audioCtx.destination);o.start(audioCtx.currentTime+k*.09);o.stop(audioCtx.currentTime+k*.09+.16)})}catch(e){}}
-    function toast(text){const el=$('notice');el.textContent=text;setTimeout(()=>{if(!state.preview)render()},1800)}
-    function actionHtml(i){const active=i===state.turn&&!state.over;return `<div class="player-actions"><button class="mini-action confirm" data-player="${i}" data-action="confirm" ${active&&state.preview?'':'disabled'}>✓ CONFIRMER</button><button class="mini-action cancel" data-player="${i}" data-action="cancel" ${active&&(state.preview||state.wallMode)?'':'disabled'}>✕ ANNULER</button></div>`}
-    function render(){const i=state.turn; $('panelBlue').classList.toggle('active-turn',i===0);$('panelRed').classList.toggle('active-turn',i===1);$('blueCount').textContent='∞';$('redCount').textContent='∞';$('panelBlue').querySelector('.tracking-wide').textContent=playerName(0);$('panelRed').querySelector('.tracking-wide').textContent=playerName(1);$('blueBars').innerHTML='';$('redBars').innerHTML='';const extra=$('extraPlayers'),extraLeft=$('extraPlayersLeft');extra.style.display=extraLeft.style.display=state.count===4?'grid':'none';const extraHtml=k=>`<div class="extra-player glass" style="--pc:${k===2?'#fbbf24':'#c084fc'}"><span>${playerName(k)} · Objectif ${GOALS[k]} ${i===k?'· À JOUER':''}</span>${actionHtml(k)}</div>`;extraLeft.innerHTML=state.count===4?extraHtml(2):'';extra.innerHTML=state.count===4?extraHtml(3):'';$('redActions').innerHTML=actionHtml(1);$('blueActions').innerHTML=actionHtml(0);
-      $('blueH').classList.toggle('selected-blue',i===0&&state.orientation==='H');$('blueV').classList.toggle('selected-blue',i===0&&state.orientation==='V');$('redH').classList.toggle('selected-red',i!==0&&state.orientation==='H');$('redV').classList.toggle('selected-red',i!==0&&state.orientation==='V');
-      const valid=state.preview||state.wallMode?[]:moves(i);boardGrid.innerHTML='';for(let r=0;r<9;r++)for(let c=0;c<9;c++){let cell=document.createElement('div');cell.className='cell';if(valid.some(m=>m.r===r&&m.c===c)&&!state.over){cell.classList.add('valid-move');let d=document.createElement('div');d.className='valid-dot';cell.append(d);cell.onclick=()=>move(r,c)}let pi=state.pawns.findIndex(p=>p.r===r&&p.c===c);if(pi>=0){let pawn=document.createElement('div');pawn.className='pawn '+(pi===0?'pawn-blue':pi===1?'pawn-red':'');if(pi>1){pawn.style.background=pi===2?'radial-gradient(circle at 35% 30%,#fde68a,#f59e0b 58%,#78350f)':'radial-gradient(circle at 35% 30%,#e9d5ff,#9333ea 58%,#3b0764)';pawn.style.color=pi===2?'#fbbf24':'#c084fc'}pawn.innerHTML='<span>'+(pi+1)+'</span>';if(state.moveFrom&&state.moveFrom.i===pi){const unit=(boardGrid.clientWidth-32)/9+4;pawn.style.setProperty('--from-x',((state.moveFrom.c-c)*unit)+'px');pawn.style.setProperty('--from-y',((state.moveFrom.r-r)*unit)+'px');pawn.classList.add('sliding');setTimeout(()=>{if(state.moveFrom&&state.moveFrom.i===pi)state.moveFrom=null},360)}cell.append(pawn)}boardGrid.append(cell)}
-      wallLayer.innerHTML='';let step=100/9;for(let r=0;r<8;r++)for(let c=0;c<8;c++){let slot=document.createElement('div');slot.className='wall-slot';slot.style.left=((c+1)*step)+'%';slot.style.top=((r+1)*step)+'%';slot.style.width='8%';slot.style.height='8%';slot.style.pointerEvents=state.wallMode?'auto':'none';slot.onclick=()=>chooseWall(r,c);wallLayer.append(slot)}for(const w of state.preview?[...state.walls,{...state.preview,preview:true}]:state.walls){let b=document.createElement('div');b.className='wall-beam '+(w.owner===0?'blue':'red')+(w.preview?' preview':'');if(w.owner>1)b.style.background=w.owner===2?'linear-gradient(90deg,#f59e0b,#fde68a,#f59e0b)':'linear-gradient(90deg,#9333ea,#e9d5ff,#9333ea)';if(w.o==='H'){b.style.left=(w.c*step+.7)+'%';b.style.top=((w.r+1)*step-.9)+'%';b.style.width=(step*2-1.4)+'%';b.style.height='2.5%'}else{b.style.left=((w.c+1)*step-.9)+'%';b.style.top=(w.r*step+.7)+'%';b.style.width='2.5%';b.style.height=(step*2-1.4)+'%'}wallLayer.append(b)}$('notice').textContent=state.over?'Partie terminée':state.preview?'Mur prêt — confirmez ou annulez':state.wallMode?'Mode mur : choisissez une intersection':`Tour de ${playerName(i)} · Murs illimités`;if(gameMode==='ai'&&i===1&&!state.over){$('notice').textContent='Ordinateur réfléchit…';scheduleAI()}}
-    function setOrientation(o){if(gameMode==='ai'&&state.turn===1)return;state.orientation=o;state.wallMode=true;if(state.preview){let w={...state.preview,o};state.preview=canPlaceWall(w)?w:null}render()}
-    ['blueH','redH'].forEach(id=>$(id).onclick=()=>setOrientation('H'));['blueV','redV'].forEach(id=>$(id).onclick=()=>setOrientation('V'));document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b||+b.dataset.player!==state.turn||b.disabled)return;if(b.dataset.action==='confirm')confirmWall();else{state.preview=null;state.wallMode=false;render()}});$('btnReset').onclick=initGame;$('btnUndo').onclick=undo;$('modalAction').onclick=initGame;$('playerCount').onchange=()=>{gameMode=$('playerCount').value==='4'?'local4':'local2';initGame()};$('btnBack').onclick=()=>{document.body.classList.remove('playing');$('mainMenu').style.display='grid'};document.querySelectorAll('.mode-card').forEach(btn=>btn.onclick=()=>{gameMode=btn.dataset.mode;if(gameMode==='local4')$('playerCount').value='4';else $('playerCount').value='2';document.body.classList.add('playing');$('mainMenu').style.display='none';initGame()});$('btnSound').onclick=()=>{soundOn=!soundOn;$('btnSound').textContent=soundOn?'🔊':'🔇';if(soundOn)playSound('move')};document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z')undo();if(e.key==='Escape'&&state.preview){state.preview=null;render()}});initGame();
+    (() => {
+      'use strict';
+
+      // =====================================================================
+      // 1. CONSTANTES & ÉMOJIS
+      // =====================================================================
+      const GRID_SIZE = 9;
+      const WALL_COUNT = 10;
+      const STATS_KEY = 'wall_block_quaridor_stats_v2';
+
+      const P1_EMOJIS = ['♟️', '👑', '🔥', '⚡', '💀', '🐺', '🛡️', '🎯', '💣', '🚀', '🐉', '🦁'];
+      const P2_EMOJIS = ['🐉', '💣', '🛡️', '🎯', '👑', '⚡', '🔥', '💀', '🐺', '🚀', '♟️', '🦁'];
+
+      const COLS = 'ABCDEFGHI';
+
+      // =====================================================================
+      // 2. AUDIO WEB AUDIO API
+      // =====================================================================
+      class SoundFX {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+        }
+        unlock() {
+          if (!this.enabled) return;
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              this.ctx = new AudioCtx();
+            }
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+          } catch (_) {}
+        }
+        play(freq, dur, type = 'triangle', vol = 0.08, endFreq = null) {
+          if (!this.enabled || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + dur);
+          } catch (_) {}
+        }
+        move() { this.play(320, 0.1, 'triangle', 0.08, 520); }
+        wall() { this.play(170, 0.14, 'square', 0.06, 95); }
+        invalid() { this.play(140, 0.16, 'sawtooth', 0.07, 90); }
+        win() {
+          [523, 659, 784, 1046].forEach((f, idx) => {
+            setTimeout(() => this.play(f, 0.2, 'triangle', 0.09), idx * 90);
+          });
+        }
+      }
+      const sfx = new SoundFX();
+
+      // =====================================================================
+      // 3. ÉTAT DU JEU & STATS
+      // =====================================================================
+      const canvas = document.getElementById('boardCanvas');
+      const ctx = canvas.getContext('2d');
+      const boardWrapper = document.getElementById('boardWrapper');
+      const defaultStats = { p1Wins: 0, p2Wins: 0, games: 0, wallsPlaced: 0 };
+      let stats = (() => {
+        try {
+          return { ...defaultStats, ...JSON.parse(localStorage.getItem(STATS_KEY) || '{}') };
+        } catch (_) {
+          return { ...defaultStats };
+        }
+      })();
+
+      const state = {
+        mode: 'ai', // 'ai' | 'pvp'
+        unlimitedWalls: true, // true = ∞ par défaut, false = 10 murs
+        aiDifficulty: 'medium',
+        turn: 0, // 0 = J1, 1 = J2/IA
+        tool: 'auto', // 'auto' | 'move' | 'wall'
+        wallOrientation: 'H', // 'H' | 'V'
+        pawns: [
+          { r: 8, c: 4, goalRow: 0, emoji: '♟️', color: '#00e5ff', walls: WALL_COUNT },
+          { r: 0, c: 4, goalRow: 8, emoji: '🐉', color: '#f59e0b', walls: WALL_COUNT }
+        ],
+        // walls: Set de clés "H:r:c" ou "V:r:c" (r,c in 0..7)
+        walls: new Set(),
+        hoverCell: null, // { r, c }
+        hoverWall: null, // { ori, r, c, valid }
+        history: [],
+        snapshots: [],
+        particles: [],
+        winner: null,
+        aiThinking: false,
+        toastTimer: null
+      };
+
+      // =====================================================================
+      // 4. RÈGLES & BFS (CHEMIN LE PLUS COURT)
+      // =====================================================================
+      function isWallBlockingStep(walls, r1, c1, r2, c2) {
+        if (r2 === r1 - 1 && c2 === c1) {
+          // Haut : mur H en (r1-1, c1) ou (r1-1, c1-1)
+          return walls.has(`H:${r1 - 1}:${c1}`) || walls.has(`H:${r1 - 1}:${c1 - 1}`);
+        }
+        if (r2 === r1 + 1 && c2 === c1) {
+          // Bas : mur H en (r1, c1) ou (r1, c1-1)
+          return walls.has(`H:${r1}:${c1}`) || walls.has(`H:${r1}:${c1 - 1}`);
+        }
+        if (c2 === c1 - 1 && r2 === r1) {
+          // Gauche : mur V en (r1, c1-1) ou (r1-1, c1-1)
+          return walls.has(`V:${r1}:${c1 - 1}`) || walls.has(`V:${r1 - 1}:${c1 - 1}`);
+        }
+        if (c2 === c1 + 1 && r2 === r1) {
+          // Droite : mur V en (r1, c1) ou (r1-1, c1)
+          return walls.has(`V:${r1}:${c1}`) || walls.has(`V:${r1 - 1}:${c1}`);
+        }
+        return true;
+      }
+
+      function getValidMoves(playerIdx, pawns = state.pawns, walls = state.walls) {
+        const me = pawns[playerIdx];
+        const opp = pawns[1 - playerIdx];
+        const dirs = [
+          [-1, 0], [1, 0], [0, -1], [0, 1]
+        ];
+        const moves = [];
+
+        for (const [dr, dc] of dirs) {
+          const nr = me.r + dr;
+          const nc = me.c + dc;
+          if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) continue;
+          if (isWallBlockingStep(walls, me.r, me.c, nr, nc)) continue;
+
+          if (nr === opp.r && nc === opp.c) {
+            // Tentative de saut droit par-dessus l'adversaire
+            const jr = opp.r + dr;
+            const jc = opp.c + dc;
+            const canJumpStraight =
+              jr >= 0 && jr < GRID_SIZE && jc >= 0 && jc < GRID_SIZE &&
+              !isWallBlockingStep(walls, opp.r, opp.c, jr, jc);
+
+            if (canJumpStraight) {
+              moves.push({ r: jr, c: jc });
+            } else {
+              // Sauts diagonaux si bloqué derrière l'adversaire
+              const perpDirs = dr !== 0 ? [[0, -1], [0, 1]] : [[-1, 0], [1, 0]];
+              for (const [pdr, pdc] of perpDirs) {
+                const drPos = opp.r + pdr;
+                const dcPos = opp.c + pdc;
+                if (
+                  drPos >= 0 && drPos < GRID_SIZE && dcPos >= 0 && dcPos < GRID_SIZE &&
+                  !isWallBlockingStep(walls, opp.r, opp.c, drPos, dcPos)
+                ) {
+                  moves.push({ r: drPos, c: dcPos });
+                }
+              }
+            }
+          } else {
+            moves.push({ r: nr, c: nc });
+          }
+        }
+        return moves;
+      }
+
+      function shortestPath(startR, startC, goalRow, walls = state.walls) {
+        const queue = [[startR, startC, 0]];
+        const visited = new Set([`${startR},${startC}`]);
+        const parent = new Map();
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+        let head = 0;
+        while (head < queue.length) {
+          const [r, c, dist] = queue[head++];
+          if (r === goalRow) {
+            const path = [];
+            let key = `${r},${c}`;
+            while (key) {
+              const [pr, pc] = key.split(',').map(Number);
+              path.push({ r: pr, c: pc });
+              key = parent.get(key);
+            }
+            path.reverse();
+            return { dist, path };
+          }
+          for (const [dr, dc] of dirs) {
+            const nr = r + dr;
+            const nc = c + dc;
+            if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) continue;
+            if (isWallBlockingStep(walls, r, c, nr, nc)) continue;
+            const nKey = `${nr},${nc}`;
+            if (visited.has(nKey)) continue;
+            visited.add(nKey);
+            parent.set(nKey, `${r},${c}`);
+            queue.push([nr, nc, dist + 1]);
+          }
+        }
+        return null;
+      }
+
+      function hasWallBudget(player) {
+        return state.unlimitedWalls || player.walls > 0;
+      }
+
+      function canPlaceWall(ori, r, c, pawns = state.pawns, walls = state.walls) {
+        if (r < 0 || r >= GRID_SIZE - 1 || c < 0 || c >= GRID_SIZE - 1) return false;
+        const key = `${ori}:${r}:${c}`;
+        if (walls.has(key)) return false;
+
+        // Croisement interdit
+        const crossKey = `${ori === 'H' ? 'V' : 'H'}:${r}:${c}`;
+        if (walls.has(crossKey)) return false;
+
+        // Chevauchement interdit
+        if (ori === 'H') {
+          if (walls.has(`H:${r}:${c - 1}`) || walls.has(`H:${r}:${c + 1}`)) return false;
+        } else {
+          if (walls.has(`V:${r - 1}:${c}`) || walls.has(`V:${r + 1}:${c}`)) return false;
+        }
+
+        // Validation BFS : les deux joueurs doivent garder un chemin
+        const testWalls = new Set(walls);
+        testWalls.add(key);
+
+        const p0 = shortestPath(pawns[0].r, pawns[0].c, pawns[0].goalRow, testWalls);
+        const p1 = shortestPath(pawns[1].r, pawns[1].c, pawns[1].goalRow, testWalls);
+        return Boolean(p0 && p1);
+      }
+
+      // =====================================================================
+      // 5. IA (FACILE / TACTIQUE / MAÎTRE)
+      // =====================================================================
+      function chooseAIMove() {
+        const ai = state.pawns[1];
+        const human = state.pawns[0];
+        const moves = getValidMoves(1);
+
+        const aiPath = shortestPath(ai.r, ai.c, ai.goalRow);
+        const humanPath = shortestPath(human.r, human.c, human.goalRow);
+
+        // Facile : avance souvent au hasard ou chemin court
+        if (state.aiDifficulty === 'easy') {
+          if (hasWallBudget(ai) && Math.random() < 0.25) {
+            const wallCandidate = findBlockingWall(humanPath);
+            if (wallCandidate) return { type: 'wall', ...wallCandidate };
+          }
+          const pick = moves[Math.floor(Math.random() * moves.length)];
+          return { type: 'move', r: pick.r, c: pick.c };
+        }
+
+        // Tactique & Maître : évalue blocage vs avance (adapté aux murs illimités)
+        let bestWall = null;
+        let bestWallGain = -Infinity;
+
+        if (hasWallBudget(ai) && humanPath) {
+          const candidates = [];
+          for (const step of humanPath.path) {
+            candidates.push(
+              { ori: 'H', r: step.r, c: step.c },
+              { ori: 'H', r: step.r - 1, c: step.c },
+              { ori: 'H', r: step.r, c: step.c - 1 },
+              { ori: 'V', r: step.r, c: step.c },
+              { ori: 'V', r: step.r - 1, c: step.c },
+              { ori: 'V', r: step.r, c: step.c - 1 }
+            );
+          }
+
+          for (const cand of candidates) {
+            if (!canPlaceWall(cand.ori, cand.r, cand.c)) continue;
+            const testWalls = new Set(state.walls);
+            testWalls.add(`${cand.ori}:${cand.r}:${cand.c}`);
+            const newHuman = shortestPath(human.r, human.c, human.goalRow, testWalls);
+            const newAI = shortestPath(ai.r, ai.c, ai.goalRow, testWalls);
+            if (!newHuman || !newAI) continue;
+
+            const humanDelay = newHuman.dist - humanPath.dist;
+            const aiDelay = newAI.dist - (aiPath ? aiPath.dist : 99);
+            const score = humanDelay * 2.5 - aiDelay * 1.9 + (state.aiDifficulty === 'hard' ? Math.random() * 0.3 : 0);
+
+            if (score > bestWallGain) {
+              bestWallGain = score;
+              bestWall = cand;
+            }
+          }
+        }
+
+        const wallThreshold = state.unlimitedWalls
+          ? (state.aiDifficulty === 'medium' ? 2.4 : 1.7)
+          : (state.aiDifficulty === 'medium' ? 2.2 : 1.6);
+
+        const shouldPlaceWall =
+          bestWall &&
+          bestWallGain >= wallThreshold &&
+          humanPath &&
+          aiPath &&
+          humanPath.dist <= aiPath.dist + (state.unlimitedWalls ? 3 : 2);
+
+        if (shouldPlaceWall) {
+          return { type: 'wall', ...bestWall };
+        }
+
+        // Sinon choisir le meilleur coup de pion selon le plus court chemin
+        let bestMove = moves[0];
+        let bestDist = Infinity;
+        for (const m of moves) {
+          const p = shortestPath(m.r, m.c, ai.goalRow);
+          const d = p ? p.dist : 999;
+          if (d < bestDist) {
+            bestDist = d;
+            bestMove = m;
+          }
+        }
+        return { type: 'move', r: bestMove.r, c: bestMove.c };
+      }
+
+      function findBlockingWall(humanPath) {
+        if (!humanPath) return null;
+        for (const step of humanPath.path) {
+          for (const ori of ['H', 'V']) {
+            for (const [dr, dc] of [[0, 0], [-1, 0], [0, -1]]) {
+              const r = step.r + dr;
+              const c = step.c + dc;
+              if (canPlaceWall(ori, r, c)) return { ori, r, c };
+            }
+          }
+        }
+        return null;
+      }
+
+      // =====================================================================
+      // 6. EXÉCUTION DES COUPS, UNDO & VICTOIRE
+      // =====================================================================
+      function saveSnapshot() {
+        state.snapshots.push({
+          turn: state.turn,
+          pawns: state.pawns.map(p => ({ ...p })),
+          walls: new Set(state.walls),
+          history: [...state.history]
+        });
+      }
+
+      function showToast(msg, isError = true) {
+        const el = document.getElementById('toastMsg');
+        el.textContent = msg;
+        el.className = `pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-slate-950/95 border font-arcade text-xs tracking-wider uppercase transition-opacity duration-200 z-20 ${
+          isError ? 'border-rose-500/80 text-rose-200' : 'border-cyan-400/80 text-cyan-200'
+        }`;
+        el.classList.remove('opacity-0');
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => el.classList.add('opacity-0'), 1600);
+      }
+
+      function spawnBurst(x, y, color, count = 18) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 50 + Math.random() * 170;
+          state.particles.push({
+            x, y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            life: 0.45 + Math.random() * 0.25,
+            maxLife: 0.7,
+            color,
+            size: 3 + Math.random() * 4
+          });
+        }
+      }
+
+      function applyAction(action) {
+        if (state.winner) return false;
+        saveSnapshot();
+
+        const actorIdx = state.turn;
+        const actor = state.pawns[actorIdx];
+        const label = actorIdx === 0 ? 'J1' : (state.mode === 'ai' ? 'IA' : 'J2');
+
+        if (action.type === 'move') {
+          actor.r = action.r;
+          actor.c = action.c;
+          sfx.move();
+          const geom = getBoardGeometry();
+          spawnBurst(
+            geom.originX + (actor.c + 0.5) * geom.cell,
+            geom.originY + (actor.r + 0.5) * geom.cell,
+            actor.color,
+            12
+          );
+          state.history.unshift(`${actor.emoji} ${label} → ${COLS[actor.c]}${9 - actor.r}`);
+        } else if (action.type === 'wall') {
+          if (!hasWallBudget(actor) || !canPlaceWall(action.ori, action.r, action.c)) {
+            state.snapshots.pop();
+            sfx.invalid();
+            showToast('Mur invalide ou chemin bloqué !');
+            return false;
+          }
+          state.walls.add(`${action.ori}:${action.r}:${action.c}`);
+          if (!state.unlimitedWalls) {
+            actor.walls -= 1;
+          }
+          stats.wallsPlaced += 1;
+          localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+          sfx.wall();
+          const geom = getBoardGeometry();
+          const wx = geom.originX + (action.c + (action.ori === 'H' ? 1 : 0.5)) * geom.cell;
+          const wy = geom.originY + (action.r + (action.ori === 'V' ? 1 : 0.5)) * geom.cell;
+          spawnBurst(wx, wy, '#f59e0b', 16);
+          state.history.unshift(`🧱 ${label} mur ${action.ori} ${COLS[action.c]}${9 - action.r}`);
+        }
+
+        // Vérification victoire
+        if (actor.r === actor.goalRow) {
+          state.winner = actorIdx;
+          sfx.win();
+          stats.games += 1;
+          if (actorIdx === 0) {
+            stats.p1Wins += 1;
+          } else {
+            stats.p2Wins += 1;
+          }
+          localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+          updateUI();
+          showWinModal(actorIdx);
+          return true;
+        }
+
+        state.turn = 1 - state.turn;
+        updateUI();
+
+        if (state.mode === 'ai' && state.turn === 1 && state.winner === null) {
+          state.aiThinking = true;
+          updateUI();
+          setTimeout(() => {
+            const aiAction = chooseAIMove();
+            state.aiThinking = false;
+            if (aiAction) applyAction(aiAction);
+          }, 340);
+        }
+        return true;
+      }
+
+      function showWinModal(winnerIdx) {
+        const w = state.pawns[winnerIdx];
+        document.getElementById('winEmoji').textContent = w.emoji;
+        document.getElementById('winTitle').textContent =
+          winnerIdx === 0 ? 'Victoire Joueur 1 !' : (state.mode === 'ai' ? 'L’IA Remporte la Manche' : 'Victoire Joueur 2 !');
+        document.getElementById('winDesc').textContent =
+          `Partie terminée en ${state.history.length} coups.`;
+        document.getElementById('winOverlay').classList.remove('hidden');
+      }
+
+      function undoMove() {
+        if (state.snapshots.length === 0 || state.aiThinking) return;
+        const steps = state.mode === 'ai' && state.snapshots.length >= 2 ? 2 : 1;
+        let snap;
+        for (let i = 0; i < steps; i++) {
+          snap = state.snapshots.pop();
+        }
+        if (!snap) return;
+        state.turn = snap.turn;
+        state.pawns = snap.pawns.map(p => ({ ...p }));
+        state.walls = new Set(snap.walls);
+        state.history = [...snap.history];
+        state.winner = null;
+        document.getElementById('winOverlay').classList.add('hidden');
+        updateUI();
+      }
+
+      function resetGame() {
+        state.turn = 0;
+        state.winner = null;
+        state.aiThinking = false;
+        state.walls.clear();
+        state.history = [];
+        state.snapshots = [];
+        state.pawns[0].r = 8; state.pawns[0].c = 4; state.pawns[0].walls = WALL_COUNT;
+        state.pawns[1].r = 0; state.pawns[1].c = 4; state.pawns[1].walls = WALL_COUNT;
+        document.getElementById('winOverlay').classList.add('hidden');
+        updateUI();
+      }
+
+      // =====================================================================
+      // 7. GÉOMÉTRIE & RENDU CANVAS
+      // =====================================================================
+      function resizeCanvas() {
+        const rect = boardWrapper.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(300, Math.floor(rect.height * dpr));
+      }
+
+      function getBoardGeometry() {
+        const size = Math.min(canvas.width, canvas.height);
+        const pad = size * 0.06;
+        const boardSize = size - pad * 2;
+        const gap = boardSize * 0.022;
+        const cell = (boardSize - gap * (GRID_SIZE - 1)) / GRID_SIZE;
+        return { size, originX: pad, originY: pad, cell, gap };
+      }
+
+      function roundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function render() {
+        const g = getBoardGeometry();
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Fond plateau
+        ctx.fillStyle = '#0a101b';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Lignes d'objectif (haut cyan, bas ambre)
+        ctx.fillStyle = 'rgba(0, 229, 255, 0.08)';
+        ctx.fillRect(g.originX, g.originY, GRID_SIZE * g.cell + (GRID_SIZE - 1) * g.gap, g.cell);
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.08)';
+        ctx.fillRect(
+          g.originX,
+          g.originY + (GRID_SIZE - 1) * (g.cell + g.gap),
+          GRID_SIZE * g.cell + (GRID_SIZE - 1) * g.gap,
+          g.cell
+        );
+
+        // Cases 9x9
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const x = g.originX + c * (g.cell + g.gap);
+            const y = g.originY + r * (g.cell + g.gap);
+            roundRect(x, y, g.cell, g.cell, g.cell * 0.14);
+            ctx.fillStyle = (r + c) % 2 === 0 ? '#131d2e' : '#0f1726';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+
+        // Cases valides pour le pion actif
+        const validMoves = state.winner === null && !state.aiThinking ? getValidMoves(state.turn) : [];
+        const activeColor = state.pawns[state.turn].color;
+
+        if (state.tool !== 'wall') {
+          for (const m of validMoves) {
+            const x = g.originX + m.c * (g.cell + g.gap);
+            const y = g.originY + m.r * (g.cell + g.gap);
+            const isHover = state.hoverCell && state.hoverCell.r === m.r && state.hoverCell.c === m.c;
+            roundRect(x + g.cell * 0.14, y + g.cell * 0.14, g.cell * 0.72, g.cell * 0.72, g.cell * 0.14);
+            ctx.fillStyle = isHover ? 'rgba(132, 204, 22, 0.42)' : 'rgba(132, 204, 22, 0.18)';
+            ctx.fill();
+            ctx.strokeStyle = isHover ? '#bef264' : 'rgba(132, 204, 22, 0.75)';
+            ctx.lineWidth = isHover ? 2.5 : 1.5;
+            ctx.stroke();
+          }
+        }
+
+        // Murs posés
+        state.walls.forEach(key => {
+          const [ori, rStr, cStr] = key.split(':');
+          const r = Number(rStr);
+          const c = Number(cStr);
+          drawWall(g, ori, r, c, '#f59e0b', '#fef08a', 0.95);
+        });
+
+        // Aperçu du mur survolé
+        if (state.winner === null && !state.aiThinking && state.tool === 'wall' && state.hoverWall) {
+          const hw = state.hoverWall;
+          const ok = canPlaceWall(hw.ori, hw.r, hw.c) && hasWallBudget(state.pawns[state.turn]);
+          drawWall(
+            g,
+            hw.ori,
+            hw.r,
+            hw.c,
+            ok ? activeColor : '#ef4444',
+            ok ? '#ffffff' : '#fca5a5',
+            0.55
+          );
+        }
+
+        // Pions Émojis
+        state.pawns.forEach((p, idx) => {
+          const cx = g.originX + (p.c + 0.5) * (g.cell + g.gap) - g.gap * 0.5;
+          const cy = g.originY + (p.r + 0.5) * (g.cell + g.gap) - g.gap * 0.5;
+          const radius = g.cell * 0.4;
+
+          ctx.save();
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = state.turn === idx && state.winner === null ? 22 : 10;
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.fillStyle = idx === 0 ? 'rgba(0, 229, 255, 0.16)' : 'rgba(245, 158, 11, 0.16)';
+          ctx.fill();
+          ctx.lineWidth = state.turn === idx ? 3 : 1.8;
+          ctx.strokeStyle = p.color;
+          ctx.stroke();
+
+          ctx.shadowBlur = 0;
+          ctx.font = `${g.cell * 0.56}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(p.emoji, cx, cy + 1);
+          ctx.restore();
+        });
+
+        // Particules
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.x += pt.vx * 0.016;
+          pt.y += pt.vy * 0.016;
+          pt.life -= 0.016;
+          if (pt.life <= 0) {
+            state.particles.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+          ctx.restore();
+        }
+      }
+
+      function drawWall(g, ori, r, c, fill, stroke, alpha) {
+        const step = g.cell + g.gap;
+        const thickness = Math.max(6, g.gap * 0.78);
+        const length = g.cell * 2 + g.gap;
+        let x, y, w, h;
+
+        if (ori === 'H') {
+          x = g.originX + c * step;
+          y = g.originY + (r + 1) * step - g.gap - (thickness - g.gap) / 2;
+          w = length;
+          h = thickness;
+        } else {
+          x = g.originX + (c + 1) * step - g.gap - (thickness - g.gap) / 2;
+          y = g.originY + r * step;
+          w = thickness;
+          h = length;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.shadowColor = fill;
+        ctx.shadowBlur = 12;
+        roundRect(x, y, w, h, thickness / 2);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // =====================================================================
+      // 8. INTERACTIONS SOURIS / TACTILE
+      // =====================================================================
+      function pointerToBoard(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / Math.max(1, rect.width);
+        const scaleY = canvas.height / Math.max(1, rect.height);
+        const x = (clientX - rect.left) * scaleX;
+        const y = (clientY - rect.top) * scaleY;
+        const g = getBoardGeometry();
+        const step = g.cell + g.gap;
+
+        const c = Math.floor((x - g.originX) / step);
+        const r = Math.floor((y - g.originY) / step);
+
+        // Détection proximité d'une rainure pour poser un mur en mode auto
+        const localX = (x - g.originX) - c * step;
+        const localY = (y - g.originY) - r * step;
+        const nearBottom = localY > g.cell * 0.78 && r < GRID_SIZE - 1 && c < GRID_SIZE - 1;
+        const nearRight = localX > g.cell * 0.78 && c < GRID_SIZE - 1 && r < GRID_SIZE - 1;
+
+        return { r, c, nearBottom, nearRight };
+      }
+
+      function handlePointerMove(clientX, clientY) {
+        const info = pointerToBoard(clientX, clientY);
+        if (info.r >= 0 && info.r < GRID_SIZE && info.c >= 0 && info.c < GRID_SIZE) {
+          state.hoverCell = { r: info.r, c: info.c };
+        } else {
+          state.hoverCell = null;
+        }
+
+        if (state.tool === 'wall' || (state.tool === 'auto' && (info.nearBottom || info.nearRight))) {
+          const ori = state.tool === 'wall'
+            ? state.wallOrientation
+            : (info.nearBottom ? 'H' : 'V');
+          const wr = Math.max(0, Math.min(GRID_SIZE - 2, info.r));
+          const wc = Math.max(0, Math.min(GRID_SIZE - 2, info.c));
+          state.hoverWall = { ori, r: wr, c: wc };
+        } else {
+          state.hoverWall = null;
+        }
+      }
+
+      function handleBoardClick(clientX, clientY) {
+        sfx.unlock();
+        if (state.winner !== null || state.aiThinking) return;
+        if (state.mode === 'ai' && state.turn === 1) return;
+
+        const info = pointerToBoard(clientX, clientY);
+        const validMoves = getValidMoves(state.turn);
+        const isValidMove = validMoves.some(m => m.r === info.r && m.c === info.c);
+
+        if (state.tool === 'wall') {
+          const wr = Math.max(0, Math.min(GRID_SIZE - 2, info.r));
+          const wc = Math.max(0, Math.min(GRID_SIZE - 2, info.c));
+          applyAction({ type: 'wall', ori: state.wallOrientation, r: wr, c: wc });
+          return;
+        }
+
+        if (isValidMove) {
+          applyAction({ type: 'move', r: info.r, c: info.c });
+          return;
+        }
+
+        if (state.tool === 'auto' && (info.nearBottom || info.nearRight)) {
+          const ori = info.nearBottom ? 'H' : 'V';
+          const wr = Math.max(0, Math.min(GRID_SIZE - 2, info.r));
+          const wc = Math.max(0, Math.min(GRID_SIZE - 2, info.c));
+          applyAction({ type: 'wall', ori, r: wr, c: wc });
+        }
+      }
+
+      canvas.addEventListener('mousemove', e => handlePointerMove(e.clientX, e.clientY));
+      canvas.addEventListener('mouseleave', () => { state.hoverCell = null; state.hoverWall = null; });
+      canvas.addEventListener('click', e => handleBoardClick(e.clientX, e.clientY));
+      canvas.addEventListener('touchstart', e => {
+        if (e.touches[0]) {
+          handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+          handleBoardClick(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      // =====================================================================
+      // 9. INTERFACE & CONTRÔLES
+      // =====================================================================
+      function buildEmojiPickers() {
+        const p1Wrap = document.getElementById('p1EmojiPicker');
+        const p2Wrap = document.getElementById('p2EmojiPicker');
+        p1Wrap.innerHTML = '';
+        p2Wrap.innerHTML = '';
+
+        P1_EMOJIS.forEach(em => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'emoji-btn' + (state.pawns[0].emoji === em ? ' active-p1' : '');
+          btn.textContent = em;
+          btn.addEventListener('click', () => {
+            sfx.unlock();
+            state.pawns[0].emoji = em;
+            buildEmojiPickers();
+            updateUI();
+          });
+          p1Wrap.appendChild(btn);
+        });
+
+        P2_EMOJIS.forEach(em => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'emoji-btn' + (state.pawns[1].emoji === em ? ' active-p2' : '');
+          btn.textContent = em;
+          btn.addEventListener('click', () => {
+            sfx.unlock();
+            state.pawns[1].emoji = em;
+            buildEmojiPickers();
+            updateUI();
+          });
+          p2Wrap.appendChild(btn);
+        });
+      }
+
+      function renderWallSlots(containerId, count, cls) {
+        const el = document.getElementById(containerId);
+        el.innerHTML = '';
+        if (state.unlimitedWalls) {
+          el.className = 'flex items-center justify-between px-2 py-1 rounded-lg bg-slate-950/75 border border-amber-500/25 text-[11px] font-arcade text-amber-300';
+          el.innerHTML = '<span>MODE LABYRINTHE</span><span>∞ DISPO</span>';
+          return;
+        }
+        el.className = 'grid grid-cols-10 gap-1';
+        for (let i = 0; i < WALL_COUNT; i++) {
+          const slot = document.createElement('div');
+          slot.className = 'wall-slot ' + (i < count ? cls : 'wall-slot-empty');
+          el.appendChild(slot);
+        }
+      }
+
+      function updateUI() {
+        const p1 = state.pawns[0];
+        const p2 = state.pawns[1];
+
+        document.getElementById('p1Avatar').textContent = p1.emoji;
+        document.getElementById('p2Avatar').textContent = p2.emoji;
+        document.getElementById('p2Name').textContent = state.mode === 'ai'
+          ? `IA ${state.aiDifficulty === 'easy' ? 'Facile' : state.aiDifficulty === 'medium' ? 'Tactique' : 'Maître'}`
+          : 'Joueur 2';
+
+        const d1 = shortestPath(p1.r, p1.c, p1.goalRow);
+        const d2 = shortestPath(p2.r, p2.c, p2.goalRow);
+        document.getElementById('p1Dist').textContent = `${d1 ? d1.dist : '?'} pas`;
+        document.getElementById('p2Dist').textContent = `${d2 ? d2.dist : '?'} pas`;
+
+        document.getElementById('p1WallsText').textContent = state.unlimitedWalls ? '∞' : `${p1.walls} / ${WALL_COUNT}`;
+        document.getElementById('p2WallsText').textContent = state.unlimitedWalls ? '∞' : `${p2.walls} / ${WALL_COUNT}`;
+        renderWallSlots('p1WallSlots', p1.walls, 'wall-slot-p1');
+        renderWallSlots('p2WallSlots', p2.walls, 'wall-slot-p2');
+
+        const isP1Turn = state.turn === 0;
+        const turnLabel = document.getElementById('turnLabel');
+        const turnDot = document.getElementById('turnDot');
+        if (state.aiThinking) {
+          turnLabel.textContent = 'L’IA calcule son coup...';
+          turnLabel.className = 'font-arcade text-sm sm:text-base font-bold uppercase tracking-wider text-amber-300';
+          turnDot.className = 'w-3 h-3 rounded-full bg-amber-400 animate-ping';
+        } else if (isP1Turn) {
+          turnLabel.textContent = 'Tour du Joueur 1';
+          turnLabel.className = 'font-arcade text-sm sm:text-base font-bold uppercase tracking-wider text-cyan-300';
+          turnDot.className = 'w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_10px_#00e5ff]';
+        } else {
+          turnLabel.textContent = state.mode === 'ai' ? 'Tour de l’IA' : 'Tour du Joueur 2';
+          turnLabel.className = 'font-arcade text-sm sm:text-base font-bold uppercase tracking-wider text-amber-300';
+          turnDot.className = 'w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_10px_#f59e0b]';
+        }
+
+        document.getElementById('cardP1').style.opacity = isP1Turn ? '1' : '0.72';
+        document.getElementById('cardP2').style.opacity = !isP1Turn ? '1' : '0.72';
+
+        document.getElementById('wallOrientBadge').textContent =
+          state.wallOrientation === 'H' ? 'HORIZONTAL' : 'VERTICAL';
+
+        const btnMove = document.getElementById('btnToolMove');
+        const btnWall = document.getElementById('btnToolWall');
+        btnMove.className = state.tool === 'wall' ? 'btn-ghost btn-arcade py-2.5 text-xs' : 'btn-cyan btn-arcade py-2.5 text-xs';
+        btnWall.className = state.tool === 'wall' ? 'btn-amber btn-arcade py-2.5 text-xs' : 'btn-ghost btn-arcade py-2.5 text-xs';
+
+        document.getElementById('btnUndo').disabled = state.snapshots.length === 0 || state.aiThinking;
+        document.getElementById('moveCount').textContent = `${state.history.length} coups`;
+
+        const logEl = document.getElementById('historyLog');
+        if (state.history.length === 0) {
+          logEl.innerHTML = '<div class="text-slate-500 italic">La partie commence. À toi de jouer !</div>';
+        } else {
+          logEl.innerHTML = state.history
+            .map((entry, idx) => `<div class="px-2.5 py-1.5 rounded-lg bg-slate-950/75 border border-slate-800/80 text-slate-200"><span class="text-slate-500 mr-1.5">#${state.history.length - idx}</span>${entry}</div>`)
+            .join('');
+        }
+
+        document.getElementById('statP1Wins').textContent = String(stats.p1Wins);
+        document.getElementById('statP2Wins').textContent = String(stats.p2Wins);
+        document.getElementById('statGames').textContent = String(stats.games);
+        document.getElementById('statWallsPlaced').textContent = String(stats.wallsPlaced);
+      }
+
+      // Boutons & raccourcis
+      document.getElementById('modeAI').addEventListener('click', () => {
+        state.mode = 'ai';
+        document.getElementById('modeAI').className = 'btn-arcade px-3 py-1.5 text-xs pill-active-cyan';
+        document.getElementById('modePVP').className = 'btn-arcade px-3 py-1.5 text-xs text-slate-400';
+        resetGame();
+      });
+      document.getElementById('modePVP').addEventListener('click', () => {
+        state.mode = 'pvp';
+        document.getElementById('modePVP').className = 'btn-arcade px-3 py-1.5 text-xs pill-active-amber';
+        document.getElementById('modeAI').className = 'btn-arcade px-3 py-1.5 text-xs text-slate-400';
+        resetGame();
+      });
+      document.getElementById('wallModeInf').addEventListener('click', () => {
+        state.unlimitedWalls = true;
+        document.getElementById('wallModeInf').className = 'btn-arcade px-2.5 py-1.5 text-xs pill-active-amber';
+        document.getElementById('wallMode10').className = 'btn-arcade px-2.5 py-1.5 text-xs text-slate-400';
+        resetGame();
+      });
+      document.getElementById('wallMode10').addEventListener('click', () => {
+        state.unlimitedWalls = false;
+        document.getElementById('wallMode10').className = 'btn-arcade px-2.5 py-1.5 text-xs pill-active-cyan';
+        document.getElementById('wallModeInf').className = 'btn-arcade px-2.5 py-1.5 text-xs text-slate-400';
+        resetGame();
+      });
+      document.getElementById('aiDifficulty').addEventListener('change', e => {
+        state.aiDifficulty = e.target.value;
+        updateUI();
+      });
+      document.getElementById('btnToolMove').addEventListener('click', () => { state.tool = 'auto'; updateUI(); });
+      document.getElementById('btnToolWall').addEventListener('click', () => { state.tool = 'wall'; updateUI(); });
+      document.getElementById('btnRotate').addEventListener('click', () => {
+        state.wallOrientation = state.wallOrientation === 'H' ? 'V' : 'H';
+        state.tool = 'wall';
+        updateUI();
+      });
+      document.getElementById('btnUndo').addEventListener('click', undoMove);
+      document.getElementById('btnRestart').addEventListener('click', resetGame);
+      document.getElementById('btnPlayAgain').addEventListener('click', resetGame);
+      document.getElementById('btnRules').addEventListener('click', () => document.getElementById('rulesModal').classList.remove('hidden'));
+      document.getElementById('btnCloseRules').addEventListener('click', () => document.getElementById('rulesModal').classList.add('hidden'));
+      document.getElementById('btnSound').addEventListener('click', () => {
+        sfx.enabled = !sfx.enabled;
+        sfx.unlock();
+        document.getElementById('btnSound').textContent = sfx.enabled ? '🔊 Son' : '🔇 Muet';
+      });
+
+      window.addEventListener('keydown', e => {
+        if (e.key === 'r' || e.key === 'R') {
+          state.wallOrientation = state.wallOrientation === 'H' ? 'V' : 'H';
+          state.tool = 'wall';
+          updateUI();
+        } else if (e.key === 'Escape') {
+          state.tool = 'auto';
+          document.getElementById('rulesModal').classList.add('hidden');
+          updateUI();
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // Démarrage
+      buildEmojiPickers();
+      resizeCanvas();
+      updateUI();
+
+      function loop() {
+        render();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
   </script>
 </body>
 </html>

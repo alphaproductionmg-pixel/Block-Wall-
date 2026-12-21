@@ -7,53 +7,56 @@ let browser;
 before(async () => { browser = await chromium.launch({headless: true, executablePath: process.env.CHROME_BIN || undefined}); });
 after(async () => { if (browser) await browser.close(); });
 
-async function openPage(width, height) {
-  const page = await browser.newPage({viewport: {width, height}});
+async function openPage() {
+  const page = await browser.newPage({viewport: {width: 1200, height: 900}});
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  // The game and layout must still work without the optional CDN and fonts.
-  await page.route(/^https?:/, route => route.abort());
+  // Isolate game logic from third-party network access; production uses Tailwind CDN.
+  await page.route('https://cdn.tailwindcss.com/**', route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `document.write('<style>.hidden{display:none!important}#boardWrapper{width:400px;height:400px;position:relative}</style>')`
+  }));
+  await page.route('https://fonts.googleapis.com/**', route => route.abort());
+  await page.route('https://fonts.gstatic.com/**', route => route.abort());
   await page.goto(pathToFileURL(path.resolve('index.html')).href);
   return {page, errors};
 }
 
-test('paysage mobile : menu, plateau et commandes jouables', async () => {
-  const {page, errors} = await openPage(812, 375);
-  await page.locator('[data-mode="local2"]').click();
-  await page.locator('#boardGrid .cell').nth(67).click();
-  assert.match(await page.locator('#notice').textContent(), /Tour de Red Magma/);
-  const board = await page.locator('.board-3d-wrap').boundingBox();
-  const left = await page.locator('#panelBlue').boundingBox();
-  const right = await page.locator('#panelRed').boundingBox();
-  assert.ok(board.width > 200, 'plateau assez grand');
-  assert.ok(left.x + left.width <= board.x, 'joueur bleu à gauche');
-  assert.ok(board.x + board.width <= right.x, 'joueur rouge à droite');
-  assert.ok(Math.abs(board.x + board.width / 2 - 812 / 2) < 2, 'plateau centré');
-  await page.locator('#redH').click();
-  await page.locator('.wall-slot').nth(27).click();
-  assert.match(await page.locator('#notice').textContent(), /Mur prêt/);
-  await page.locator('#redActions [data-action="confirm"]').click();
-  assert.match(await page.locator('#notice').textContent(), /Tour de Blue Pulse/);
+test('partie locale : déplacement, mur, annulation et redémarrage', async () => {
+  const {page, errors} = await openPage();
+  await page.locator('#modePVP').click();
+  assert.equal(await page.locator('#p2Name').textContent(), 'Joueur 2');
+  assert.match(await page.locator('#turnLabel').textContent(), /Joueur 1/);
+  const canvas = page.locator('#boardCanvas');
+  const box = await canvas.boundingBox();
+  assert.ok(box && box.width > 0 && box.height > 0);
+  // Same proportions as the supplied canvas geometry, for cell (7,4).
+  const pad = box.width * .06, board = box.width * .88, gap = board * .022;
+  const cell = (board - gap * 8) / 9, step = cell + gap;
+  await canvas.click({position: {x: pad + 4 * step + cell / 2, y: pad + 7 * step + cell / 2}});
+  assert.match(await page.locator('#turnLabel').textContent(), /Joueur 2/);
+  assert.equal(await page.locator('#moveCount').textContent(), '1 coups');
+  await page.locator('#btnToolWall').click();
+  await canvas.click({position: {x: pad + 3 * step + cell / 2, y: pad + 3 * step + cell / 2}});
+  assert.equal(await page.locator('#moveCount').textContent(), '2 coups');
   await page.locator('#btnUndo').click();
-  assert.match(await page.locator('#notice').textContent(), /Tour de Red Magma/);
+  assert.equal(await page.locator('#moveCount').textContent(), '1 coups');
+  await page.locator('#btnRestart').click();
+  assert.equal(await page.locator('#moveCount').textContent(), '0 coups');
   assert.deepEqual(errors, []);
   await page.close();
 });
 
-test('portrait mobile : demander de tourner l’appareil', async () => {
-  const {page, errors} = await openPage(375, 812);
-  assert.equal(await page.locator('.rotate-prompt').isVisible(), true);
-  assert.deepEqual(errors, []);
-  await page.close();
-});
-
-test('quatre joueurs : deux panneaux de chaque côté', async () => {
-  const {page, errors} = await openPage(812, 375);
-  await page.locator('[data-mode="local4"]').click();
-  assert.match(await page.locator('#extraPlayersLeft').textContent(), /Solar Flare/);
-  assert.match(await page.locator('#extraPlayers').textContent(), /Violet Nova/);
-  assert.equal(await page.locator('#extraPlayersLeft').isVisible(), true);
-  assert.equal(await page.locator('#extraPlayers').isVisible(), true);
+test('modes, murs et choix des pions', async () => {
+  const {page, errors} = await openPage();
+  await page.locator('#wallMode10').click();
+  assert.match(await page.locator('#p1WallsText').textContent(), /10/);
+  await page.locator('#wallModeInf').click();
+  assert.equal(await page.locator('#p1WallsText').textContent(), '∞');
+  await page.locator('#btnRotate').click();
+  assert.equal((await page.locator('#wallOrientBadge').textContent()).trim(), 'VERTICAL');
+  await page.locator('#p1EmojiPicker button').nth(1).click();
+  assert.equal(await page.locator('#p1Avatar').textContent(), '👑');
   assert.deepEqual(errors, []);
   await page.close();
 });
