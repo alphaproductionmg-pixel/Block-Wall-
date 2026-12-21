@@ -67,14 +67,14 @@ class GameSmokeTest {
         compose.onNodeWithContentDescription("Réglages").performClick()
         compose.onNodeWithText("Maître").performScrollTo().performClick()
         compose.onNodeWithText("10 Murs").performScrollTo().performClick()
-        compose.onNodeWithText("Pion Joueur 1").performScrollTo()
-        compose.onNodeWithContentDescription("Pion 1 👑").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithText("Pion Joueur 2 / IA").performScrollTo()
+        compose.onNodeWithContentDescription("Pion 1 👑").assertIsDisplayed().performClick().assertIsSelected()
         compose.onNodeWithText("APPLIQUER").performClick()
         compose.onNodeWithText("Tour de Joueur 1 · Murs 10").assertIsDisplayed()
         compose.onNodeWithTag("plateau").assertIsDisplayed()
         compose.onNodeWithContentDescription("Réglages").performClick()
-        compose.onNodeWithText("Pion Joueur 1").performScrollTo()
-        compose.onNodeWithContentDescription("Pion 1 👑").performScrollTo().assertIsSelected()
+        compose.onNodeWithText("Pion Joueur 2 / IA").performScrollTo()
+        compose.onNodeWithContentDescription("Pion 1 👑").assertIsDisplayed().assertIsSelected()
         compose.onNodeWithText("ANNULER").performClick()
     }
 }
