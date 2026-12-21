@@ -106,6 +106,7 @@ fun GameScreen(viewModel: GameViewModel, reduceAnimations: Boolean) {
             }
 
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val availableHeight = maxHeight
                 val boardSide = minOf((maxHeight - 32.dp).coerceAtLeast(0.dp), maxWidth * 0.48f,
                     (maxWidth - 260.dp).coerceAtLeast(0.dp))
                 Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.Top) {
@@ -134,7 +135,7 @@ fun GameScreen(viewModel: GameViewModel, reduceAnimations: Boolean) {
                         }
                         StatsCard(state)
                     }
-                    Column(Modifier.size(width = boardSide, height = maxHeight),
+                    Column(Modifier.size(width = boardSide, height = availableHeight),
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(Modifier.fillMaxWidth().height(28.dp).clip(RoundedCornerShape(7.dp))
                             .background(Surface).border(1.dp, Color(0xFF334155), RoundedCornerShape(7.dp)).padding(horizontal = 6.dp),
