@@ -124,6 +124,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val w = Wall(row, col, s.orientation, s.currentPlayer)
         if (!QuoridorRules.canPlaceWall(s.pawns, s.walls, w)) {
             _state.value = s.copy(
+                previewWall = null,
                 toast = "Placement impossible : chaque joueur doit garder un chemin libre."
             )
             return
@@ -135,7 +136,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun confirmWall() {
         val s = _state.value
         val preview = s.previewWall ?: return
-        if (s.winner != null || !isHumanTurn() || !hasWallBudget(s, s.currentPlayer)) return
+        if (s.winner != null || !isHumanTurn() || !hasWallBudget(s, s.currentPlayer) ||
+            preview.owner != s.currentPlayer || !QuoridorRules.canPlaceWall(s.pawns, s.walls, preview)) return
         pushUndo()
         sound.playWall()
         advance(
@@ -144,7 +146,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 history = s.history + wallDescription(s.currentPlayer, preview),
                 stats = recordWall(s.stats),
                 previewWall = null,
-                wallMode = true,
+                wallMode = false,
                 toast = null,
                 lastMove = LastMove(s.currentPlayer, s.pawns[s.currentPlayer], s.pawns[s.currentPlayer], preview)
             )
@@ -154,9 +156,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     /** Annule la pose de mur en cours. */
     fun cancelWall() {
         val s = _state.value
-        if (s.winner != null) return
+        if (s.winner != null || !isHumanTurn()) return
         _state.value = s.copy(
             previewWall = null,
+            toast = null,
             wallMode = false,
             validMoves = QuoridorRules.legalMoves(s.pawns, s.walls, s.currentPlayer)
         )

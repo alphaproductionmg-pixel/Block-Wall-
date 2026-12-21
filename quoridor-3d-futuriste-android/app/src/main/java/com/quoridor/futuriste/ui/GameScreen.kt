@@ -114,21 +114,11 @@ fun GameScreen(viewModel: GameViewModel, reduceAnimations: Boolean, onMenu: () -
                     Column(Modifier.weight(1f).fillMaxHeight().testTag("joueur-gauche")
                         .verticalScroll(rememberScrollState()).padding(end = 4.dp),
                         verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        PlayerActions(state, 0, viewModel)
                         PlayerCard(state, 0, onAvatar = { avatar ->
                             configure(avatars = state.avatars.toMutableList().apply { this[0] = avatar })
                         })
                         SiteCard {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Caption("ACTION MUR")
-                                Caption(if (state.orientation == Orientation.HORIZONTAL) "HORIZONTAL" else "VERTICAL", Amber)
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                SiteButton("♟ Déplacer", selected = !state.wallMode, modifier = Modifier.weight(1f), onClick = viewModel::cancelWall)
-                                SiteButton("🧱 Poser Mur", selected = state.wallMode, accent = Amber, modifier = Modifier.weight(1f), onClick = { viewModel.setOrientation(state.orientation) })
-                            }
-                            SiteButton("↻ Pivoter Mur", accent = Amber, modifier = Modifier.fillMaxWidth(), onClick = {
-                                viewModel.setOrientation(if (state.orientation == Orientation.HORIZONTAL) Orientation.VERTICAL else Orientation.HORIZONTAL)
-                            })
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 SiteButton("↶ Annuler", enabled = viewModel.canUndo(), modifier = Modifier.weight(1f), onClick = viewModel::undo)
                                 SiteButton("⟳ Reset", modifier = Modifier.weight(1f), onClick = { viewModel.newGame(state.mode) })
@@ -148,14 +138,12 @@ fun GameScreen(viewModel: GameViewModel, reduceAnimations: Boolean, onMenu: () -
                         }
                         BoardCanvas(state = state, reduceAnimations = reduceAnimations,
                             onCellTap = viewModel::onCellTapped,
-                            onWallSlotTap = { row, col ->
-                                viewModel.onWallSlotTapped(row, col)
-                                viewModel.confirmWall()
-                            }, modifier = Modifier.size(boardSide).testTag("plateau"))
+                            onWallSlotTap = viewModel::onWallSlotTapped, modifier = Modifier.size(boardSide).testTag("plateau"))
                     }
                     Column(Modifier.weight(1f).fillMaxHeight().testTag("joueur-droite")
                         .verticalScroll(rememberScrollState()).padding(start = 4.dp),
                         verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        PlayerActions(state, 1, viewModel)
                         PlayerCard(state, 1, onAvatar = { avatar ->
                             configure(avatars = state.avatars.toMutableList().apply { this[1] = avatar })
                         })
@@ -169,6 +157,35 @@ fun GameScreen(viewModel: GameViewModel, reduceAnimations: Boolean, onMenu: () -
             AlertDialog(onDismissRequest = {}, title = { Text(if (winner == 0) "Victoire Joueur 1 !" else if (state.mode == GameMode.VS_AI) "L’IA remporte la manche" else "Victoire Joueur 2 !") },
                 text = { Text("${state.avatars[winner]}  Partie terminée en ${state.history.size} coups.") },
                 confirmButton = { TextButton(onClick = { viewModel.newGame(state.mode) }) { Text("NOUVELLE MANCHE") } })
+        }
+    }
+}
+
+/** Chaque côté contrôle uniquement le joueur humain dont c'est le tour. */
+@Composable
+private fun PlayerActions(state: GameState, player: Int, viewModel: GameViewModel) {
+    val active = state.currentPlayer == player && state.winner == null && !state.aiThinking &&
+        !(state.mode == GameMode.VS_AI && player == 1)
+    SiteCard {
+        Caption("ACTIONS JOUEUR ${player + 1}", if (player == 0) Cyan else Amber)
+        Caption(if (active) "À TOI DE JOUER" else if (state.mode == GameMode.VS_AI && player == 1) "ORDINATEUR" else "EN ATTENTE")
+        SiteButton("♟ Déplacer", selected = active && !state.wallMode, enabled = active,
+            modifier = Modifier.fillMaxWidth().testTag("deplacer-j${player + 1}"), onClick = viewModel::cancelWall)
+        SiteButton("🧱 Poser Mur", selected = active && state.wallMode, enabled = active, accent = Amber,
+            modifier = Modifier.fillMaxWidth().testTag("mur-j${player + 1}"), onClick = { viewModel.setOrientation(state.orientation) })
+        if (active && state.wallMode) {
+            Caption(if (state.orientation == Orientation.HORIZONTAL) "MUR HORIZONTAL" else "MUR VERTICAL", Amber)
+            SiteButton("↻ Pivoter", accent = Amber, modifier = Modifier.fillMaxWidth().testTag("pivoter-mur"), onClick = {
+                viewModel.setOrientation(if (state.orientation == Orientation.HORIZONTAL) Orientation.VERTICAL else Orientation.HORIZONTAL)
+            })
+            val preview = state.previewWall
+            if (preview != null) {
+                Caption("APERÇU ${('A'.code + preview.col).toChar()}${9 - preview.row}", Cyan)
+                SiteButton("✓ Confirmer", accent = Cyan, selected = true, modifier = Modifier.fillMaxWidth().testTag("confirmer-mur"), onClick = viewModel::confirmWall)
+                SiteButton("✕ Annuler pose", modifier = Modifier.fillMaxWidth().testTag("annuler-mur"), onClick = viewModel::cancelWall)
+            } else {
+                Text("Touche une intersection du plateau", color = Muted, fontSize = 9.sp)
+            }
         }
     }
 }
