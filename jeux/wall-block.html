@@ -352,6 +352,16 @@
         </span>
       </div>
 
+      <!-- Confirmation explicite : la sélection ne consomme pas de tour. -->
+      <div id="wallConfirmation" hidden class="w-full carbon-card px-3 py-2" aria-live="polite">
+        <p id="wallConfirmationText" class="text-sm text-slate-200 mb-2"></p>
+        <div class="flex gap-2">
+          <button id="btnConfirmWall" type="button" class="btn-cyan btn-arcade px-3 py-2 text-xs">✓ Confirmer le mur</button>
+          <button id="btnCancelWall" type="button" class="btn-ghost btn-arcade px-3 py-2 text-xs">✕ Annuler le placement</button>
+        </div>
+      </div>
+      <style>#wallConfirmation[hidden] { display: none !important; }</style>
+
       <!-- Canvas Plateau -->
       <div id="boardWrapper" class="board-frame w-full aspect-square max-w-[660px]">
         <canvas id="boardCanvas"></canvas>
@@ -531,7 +541,8 @@
         // walls: Set de clés "H:r:c" ou "V:r:c" (r,c in 0..7)
         walls: new Set(),
         hoverCell: null, // { r, c }
-        hoverWall: null, // { ori, r, c, valid }
+        hoverWall: null, // { ori, r, c }
+        pendingWall: null, // mur choisi, pas encore posé
         history: [],
         snapshots: [],
         particles: [],
@@ -812,7 +823,7 @@
       }
 
       function applyAction(action) {
-        if (state.winner) return false;
+        if (state.winner !== null) return false;
         saveSnapshot();
 
         const actorIdx = state.turn;
@@ -852,6 +863,7 @@
           state.history.unshift(`🧱 ${label} mur ${action.ori} ${COLS[action.c]}${9 - action.r}`);
         }
 
+        state.pendingWall = null;
         // Vérification victoire
         if (actor.r === actor.goalRow) {
           state.winner = actorIdx;
@@ -894,6 +906,7 @@
       }
 
       function undoMove() {
+        state.pendingWall = null;
         if (state.snapshots.length === 0 || state.aiThinking) return;
         const steps = state.mode === 'ai' && state.snapshots.length >= 2 ? 2 : 1;
         let snap;
@@ -917,6 +930,8 @@
         state.walls.clear();
         state.history = [];
         state.snapshots = [];
+        state.pendingWall = null;
+        state.hoverWall = null;
         state.pawns[0].r = 8; state.pawns[0].c = 4; state.pawns[0].walls = WALL_COUNT;
         state.pawns[1].r = 0; state.pawns[1].c = 4; state.pawns[1].walls = WALL_COUNT;
         document.getElementById('winOverlay').classList.add('hidden');
@@ -1012,8 +1027,8 @@
         });
 
         // Aperçu du mur survolé
-        if (state.winner === null && !state.aiThinking && state.tool === 'wall' && state.hoverWall) {
-          const hw = state.hoverWall;
+        if (state.winner === null && !state.aiThinking && (state.pendingWall || (state.tool === 'wall' && state.hoverWall))) {
+          const hw = state.pendingWall || state.hoverWall;
           const ok = canPlaceWall(hw.ori, hw.r, hw.c) && hasWallBudget(state.pawns[state.turn]);
           drawWall(
             g,
@@ -1144,19 +1159,26 @@
         }
       }
 
+      function selectWall(ori, r, c) {
+        state.wallOrientation = ori;
+        state.pendingWall = { ori, r, c };
+        updateUI();
+      }
+
       function handleBoardClick(clientX, clientY) {
         sfx.unlock();
         if (state.winner !== null || state.aiThinking) return;
         if (state.mode === 'ai' && state.turn === 1) return;
 
         const info = pointerToBoard(clientX, clientY);
+        if (info.r < 0 || info.r >= GRID_SIZE || info.c < 0 || info.c >= GRID_SIZE) return;
         const validMoves = getValidMoves(state.turn);
         const isValidMove = validMoves.some(m => m.r === info.r && m.c === info.c);
 
         if (state.tool === 'wall') {
           const wr = Math.max(0, Math.min(GRID_SIZE - 2, info.r));
           const wc = Math.max(0, Math.min(GRID_SIZE - 2, info.c));
-          applyAction({ type: 'wall', ori: state.wallOrientation, r: wr, c: wc });
+          selectWall(state.wallOrientation, wr, wc);
           return;
         }
 
@@ -1169,19 +1191,13 @@
           const ori = info.nearBottom ? 'H' : 'V';
           const wr = Math.max(0, Math.min(GRID_SIZE - 2, info.r));
           const wc = Math.max(0, Math.min(GRID_SIZE - 2, info.c));
-          applyAction({ type: 'wall', ori, r: wr, c: wc });
+          selectWall(ori, wr, wc);
         }
       }
 
       canvas.addEventListener('mousemove', e => handlePointerMove(e.clientX, e.clientY));
       canvas.addEventListener('mouseleave', () => { state.hoverCell = null; state.hoverWall = null; });
       canvas.addEventListener('click', e => handleBoardClick(e.clientX, e.clientY));
-      canvas.addEventListener('touchstart', e => {
-        if (e.touches[0]) {
-          handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
-          handleBoardClick(e.touches[0].clientX, e.touches[0].clientY);
-        }
-      }, { passive: true });
 
       // =====================================================================
       // 9. INTERFACE & CONTRÔLES
@@ -1277,6 +1293,17 @@
         document.getElementById('cardP1').style.opacity = isP1Turn ? '1' : '0.72';
         document.getElementById('cardP2').style.opacity = !isP1Turn ? '1' : '0.72';
 
+        const pending = state.pendingWall;
+        const confirmation = document.getElementById('wallConfirmation');
+        confirmation.hidden = !pending;
+        if (pending) {
+          const valid = hasWallBudget(state.pawns[state.turn]) && canPlaceWall(pending.ori, pending.r, pending.c);
+          document.getElementById('wallConfirmationText').textContent = valid
+            ? `Mur ${pending.ori === 'H' ? 'horizontal' : 'vertical'} en ${COLS[pending.c]}${9 - pending.r} : confirmer ?`
+            : 'Mur invalide ou chemin bloqué. Choisis un autre emplacement.';
+          document.getElementById('btnConfirmWall').disabled = !valid;
+        }
+
         document.getElementById('wallOrientBadge').textContent =
           state.wallOrientation === 'H' ? 'HORIZONTAL' : 'VERTICAL';
 
@@ -1332,13 +1359,21 @@
         state.aiDifficulty = e.target.value;
         updateUI();
       });
-      document.getElementById('btnToolMove').addEventListener('click', () => { state.tool = 'auto'; updateUI(); });
+      document.getElementById('btnToolMove').addEventListener('click', () => { state.pendingWall = null; state.hoverWall = null; state.tool = 'auto'; updateUI(); });
       document.getElementById('btnToolWall').addEventListener('click', () => { state.tool = 'wall'; updateUI(); });
       document.getElementById('btnRotate').addEventListener('click', () => {
         state.wallOrientation = state.wallOrientation === 'H' ? 'V' : 'H';
         state.tool = 'wall';
+        if (state.pendingWall) state.pendingWall.ori = state.wallOrientation;
+        if (state.hoverWall) state.hoverWall.ori = state.wallOrientation;
         updateUI();
       });
+      document.getElementById('btnConfirmWall').addEventListener('click', () => {
+        if (state.pendingWall && state.winner === null && !state.aiThinking && !(state.mode === 'ai' && state.turn === 1)) {
+          applyAction({ type: 'wall', ...state.pendingWall });
+        }
+      });
+      document.getElementById('btnCancelWall').addEventListener('click', () => { state.pendingWall = null; state.hoverWall = null; updateUI(); });
       document.getElementById('btnUndo').addEventListener('click', undoMove);
       document.getElementById('btnRestart').addEventListener('click', resetGame);
       document.getElementById('btnPlayAgain').addEventListener('click', resetGame);
@@ -1354,8 +1389,12 @@
         if (e.key === 'r' || e.key === 'R') {
           state.wallOrientation = state.wallOrientation === 'H' ? 'V' : 'H';
           state.tool = 'wall';
+          if (state.pendingWall) state.pendingWall.ori = state.wallOrientation;
+          if (state.hoverWall) state.hoverWall.ori = state.wallOrientation;
           updateUI();
         } else if (e.key === 'Escape') {
+          state.pendingWall = null;
+          state.hoverWall = null;
           state.tool = 'auto';
           document.getElementById('rulesModal').classList.add('hidden');
           updateUI();
