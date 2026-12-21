@@ -66,7 +66,7 @@ fun BoardCanvas(
 ) {
     var sizePx by remember { mutableStateOf(IntSize.Zero) }
     val side = sizePx.width.toFloat()
-    val pad = side * 0.028f
+    val pad = side * 0.06f
     val cell = if (side > 0f) (side - 2 * pad) / 9f else 0f
 
     // Pulsation des points de déplacement valides.
@@ -139,60 +139,29 @@ fun BoardCanvas(
         // dégradé radial de rayon nul provoque une exception sur Android.
         if (side <= 0f || cell <= 0f) return@Canvas
         val board = side
-        // Socle du plateau.
-        drawRoundRect(
-            brush = Brush.linearGradient(
-                listOf(BoardFrame, SpaceDeep),
-                Offset(0f, 0f),
-                Offset(0f, board)
-            ),
-            topLeft = Offset.Zero,
-            size = Size(board, board),
-            cornerRadius = CornerRadius(board * 0.045f)
-        )
-        drawRoundRect(
-            color = NeonBlue.copy(alpha = 0.55f),
-            topLeft = Offset.Zero,
-            size = Size(board, board),
-            cornerRadius = CornerRadius(board * 0.045f),
-            style = Stroke(width = board * 0.006f)
-        )
+        // Plateau carbone du site : damier sombre et cases jouables vert citron.
+        drawRoundRect(color = Color(0xFF0A101B), size = Size(board, board),
+            cornerRadius = CornerRadius(board * 0.035f))
+        drawRoundRect(color = Color(0xFF334155), size = Size(board, board),
+            cornerRadius = CornerRadius(board * 0.035f), style = Stroke(width = board * 0.004f))
 
-        drawGoalLines(pad, cell)
-
-        // Cases en relief.
-        for (r in 0..8) {
-            for (c in 0..8) {
-                val tl = Offset(pad + c * cell, pad + r * cell)
-                val inset = cell * 0.055f
-                val rectTopLeft = tl + Offset(inset, inset)
-                val rectSize = Size(cell - 2 * inset, cell - 2 * inset)
-                drawRoundRect(
-                    brush = Brush.linearGradient(
-                        listOf(CellTop, CellBottom),
-                        rectTopLeft,
-                        rectTopLeft + Offset(cell, cell)
-                    ),
-                    topLeft = rectTopLeft,
-                    size = rectSize,
-                    cornerRadius = CornerRadius(cell * 0.16f)
-                )
-                drawRoundRect(
-                    color = CellBorder.copy(alpha = 0.45f),
-                    topLeft = rectTopLeft,
-                    size = rectSize,
-                    cornerRadius = CornerRadius(cell * 0.16f),
-                    style = Stroke(width = cell * 0.028f)
-                )
-            }
+        for (r in 0..8) for (c in 0..8) {
+            val tl = Offset(pad + c * cell, pad + r * cell)
+            val inset = cell * 0.10f
+            val rect = tl + Offset(inset, inset)
+            val rectSize = Size(cell - 2 * inset, cell - 2 * inset)
+            drawRoundRect(color = if ((r + c) % 2 == 0) Color(0xFF131D2E) else Color(0xFF0F1726),
+                topLeft = rect, size = rectSize, cornerRadius = CornerRadius(cell * 0.12f))
+            drawRoundRect(color = Color(0x2494A3B8), topLeft = rect, size = rectSize,
+                cornerRadius = CornerRadius(cell * 0.12f), style = Stroke(width = cell * 0.025f))
         }
-
-        // Points de déplacement possibles (verts holographiques pulsants).
-        for (m in state.validMoves) {
+        if (!state.aiThinking && state.winner == null) for (m in state.validMoves) {
             val center = cellCenter(m, pad, cell)
-            val radius = cell * 0.13f * pulse
-            drawCircle(AccentGreen.copy(alpha = 0.22f), radius * 2.3f, center)
-            drawCircle(AccentGreen, radius, center)
+            val size = cell * 0.64f
+            val topLeft = center - Offset(size / 2, size / 2)
+            drawRoundRect(Color(0x2E84CC16), topLeft, Size(size, size), CornerRadius(cell * 0.12f))
+            drawRoundRect(Color(0xBF84CC16), topLeft, Size(size, size), CornerRadius(cell * 0.12f),
+                style = Stroke(width = cell * 0.045f))
         }
 
         // Murs posés.
@@ -221,8 +190,8 @@ private fun DrawScope.drawGoalLines(pad: Float, cell: Float) {
 
 private fun DrawScope.drawWall(w: Wall, pad: Float, cell: Float, scale: Float, preview: Boolean) {
     val info = Players.info(w.owner)
-    val color = info.color
-    val light = info.glow
+    val color = Color(0xFFF59E0B)
+    val light = Color(0xFFFEF08A)
     val thickness = cell * 0.24f
 
     val rect: Pair<Offset, Size> = if (w.orientation == Orientation.HORIZONTAL) {
@@ -292,41 +261,17 @@ private fun DrawScope.drawWall(w: Wall, pad: Float, cell: Float, scale: Float, p
 private fun DrawScope.drawPawn(index: Int, center: Offset, cell: Float, avatar: String) {
     val info = Players.info(index)
     val radius = cell * 0.36f
-    val dark = info.color.copy(
-        red = info.color.red * 0.30f,
-        green = info.color.green * 0.30f,
-        blue = info.color.blue * 0.30f
-    )
-
-    // Ombre au sol.
-    drawOval(
-        color = Color.Black.copy(alpha = 0.40f),
-        topLeft = center + Offset(-radius * 0.95f, radius * 0.55f),
-        size = Size(radius * 1.9f, radius * 0.72f)
-    )
-    // Halo.
-    drawCircle(info.color.copy(alpha = 0.16f), radius * 1.4f, center)
-    // Sphère avec reflet en haut à gauche.
-    val brush = Brush.radialGradient(
-        colors = listOf(info.glow, info.color, dark),
-        center = center + Offset(-radius * 0.38f, -radius * 0.38f),
-        radius = radius * 1.6f
-    )
-    drawCircle(brush, radius, center)
-    // Anneau blanc.
-    drawCircle(
-        color = Color.White.copy(alpha = 0.85f),
-        radius = radius,
-        center = center,
-        style = Stroke(width = cell * 0.045f)
-    )
+    // Halo coloré translucide autour de l'émoji, comme sur le site.
+    drawCircle(info.color.copy(alpha = 0.10f), radius * 1.35f, center)
+    drawCircle(info.color.copy(alpha = 0.16f), radius, center)
+    drawCircle(info.color, radius, center, style = Stroke(width = cell * 0.055f))
     // Numéro du joueur.
     drawContext.canvas.nativeCanvas.apply {
         val paint = Paint().apply {
             color = android.graphics.Color.WHITE
-            textSize = radius * 0.95f
+            textSize = cell * 0.56f
             textAlign = Paint.Align.CENTER
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Typeface.DEFAULT
             isAntiAlias = true
         }
         drawText(avatar, center.x, center.y + paint.textSize * 0.35f, paint)
