@@ -1,9 +1,12 @@
 package com.quoridor.futuriste.viewmodel
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.quoridor.futuriste.ai.AiPlayer
 import com.quoridor.futuriste.audio.SoundManager
+import com.quoridor.futuriste.model.AiDifficulty
+import com.quoridor.futuriste.model.GameStats
 import com.quoridor.futuriste.model.GameMode
 import com.quoridor.futuriste.model.GameState
 import com.quoridor.futuriste.model.LastMove
@@ -23,11 +26,20 @@ import kotlinx.coroutines.launch
  * déclenche l'ordinateur et les sons. Toute la logique métier reste dans
  * [QuoridorRules] / [AiPlayer] (testable sans Android).
  */
-class GameViewModel : ViewModel() {
+class GameViewModel(application: Application) : AndroidViewModel(application) {
+    private val prefs = application.getSharedPreferences("wall_block_stats", 0)
+    private fun loadStats() = GameStats(prefs.getInt("p1", 0), prefs.getInt("p2", 0),
+        prefs.getInt("games", 0), prefs.getInt("walls", 0))
+    private fun saveStats(stats: GameStats) {
+        prefs.edit().putInt("p1", stats.p1Wins).putInt("p2", stats.p2Wins)
+            .putInt("games", stats.games).putInt("walls", stats.wallsPlaced).apply()
+    }
+    private fun recordWall(stats: GameStats): GameStats = stats.copy(wallsPlaced = stats.wallsPlaced + 1).also(::saveStats)
+
 
     val sound = SoundManager()
 
-    private val _state = MutableStateFlow(GameState.initial(GameMode.TWO_PLAYERS))
+    private val _state = MutableStateFlow(GameState.initial(GameMode.TWO_PLAYERS).copy(stats = loadStats()))
     val state: StateFlow<GameState> = _state.asStateFlow()
 
     private val undoStack = ArrayDeque<GameState>()
@@ -36,9 +48,26 @@ class GameViewModel : ViewModel() {
     fun newGame(mode: GameMode) {
         aiJob?.cancel()
         undoStack.clear()
-        _state.value = GameState.initial(mode)
+        val old = _state.value
+        _state.value = GameState.initial(mode).copy(wallLimit = old.wallLimit, difficulty = old.difficulty,
+            avatars = old.avatars, stats = loadStats())
         maybeTriggerAi()
     }
+
+    fun configure(mode: GameMode, difficulty: AiDifficulty, wallLimit: Int?, avatars: List<String>) {
+        require(avatars.size == 4 && (wallLimit == null || wallLimit == 10))
+        val old = _state.value
+        _state.value = old.copy(difficulty = difficulty, wallLimit = wallLimit, avatars = avatars)
+        if (mode != old.mode || wallLimit != old.wallLimit) newGame(mode)
+    }
+
+    private fun hasWallBudget(s: GameState, player: Int): Boolean =
+        s.wallLimit == null || s.walls.count { it.owner == player } < s.wallLimit
+
+    private fun moveDescription(player: Int, pos: Position) =
+        "J${player + 1} → ${('A'.code + pos.col).toChar()}${9 - pos.row}"
+    private fun wallDescription(player: Int, wall: Wall) =
+        "J${player + 1} · mur ${if (wall.orientation == Orientation.HORIZONTAL) "H" else "V"} ${('A'.code + wall.col).toChar()}${9 - wall.row}"
 
     /** Vrai si le joueur humain (et non l'ordinateur) doit jouer. */
     private fun isHumanTurn(): Boolean {
@@ -60,6 +89,7 @@ class GameViewModel : ViewModel() {
             s.copy(
                 pawns = newPawns,
                 toast = null,
+                history = s.history + moveDescription(s.currentPlayer, pos),
                 lastMove = LastMove(s.currentPlayer, from, pos, null)
             )
         )
@@ -69,6 +99,10 @@ class GameViewModel : ViewModel() {
     fun setOrientation(o: Orientation) {
         val s = _state.value
         if (s.winner != null || !isHumanTurn()) return
+        if (!hasWallBudget(s, s.currentPlayer)) {
+            _state.value = s.copy(toast = "Plus de murs disponibles.")
+            return
+        }
         var preview = s.previewWall
         if (preview != null) {
             val rotated = preview.copy(orientation = o)
@@ -101,12 +135,14 @@ class GameViewModel : ViewModel() {
     fun confirmWall() {
         val s = _state.value
         val preview = s.previewWall ?: return
-        if (s.winner != null || !isHumanTurn()) return
+        if (s.winner != null || !isHumanTurn() || !hasWallBudget(s, s.currentPlayer)) return
         pushUndo()
         sound.playWall()
         advance(
             s.copy(
                 walls = s.walls + preview,
+                history = s.history + wallDescription(s.currentPlayer, preview),
+                stats = recordWall(s.stats),
                 previewWall = null,
                 wallMode = false,
                 toast = null,
@@ -134,7 +170,7 @@ class GameViewModel : ViewModel() {
         if (prev.mode == GameMode.VS_AI && prev.currentPlayer == 1 && undoStack.isNotEmpty()) {
             prev = undoStack.removeLast()
         }
-        _state.value = prev.copy(aiThinking = false)
+        _state.value = prev.copy(aiThinking = false, stats = loadStats())
         maybeTriggerAi()
     }
 
@@ -155,7 +191,11 @@ class GameViewModel : ViewModel() {
     private fun advance(s: GameState) {
         if (QuoridorRules.isGoal(s.pawns[s.currentPlayer], s.currentPlayer)) {
             sound.playWin()
-            _state.value = s.copy(winner = s.currentPlayer, validMoves = emptyList(), aiThinking = false)
+            val updated = s.stats.copy(games = s.stats.games + 1,
+                p1Wins = s.stats.p1Wins + if (s.currentPlayer == 0) 1 else 0,
+                p2Wins = s.stats.p2Wins + if (s.currentPlayer == 1) 1 else 0)
+            saveStats(updated)
+            _state.value = s.copy(winner = s.currentPlayer, validMoves = emptyList(), aiThinking = false, stats = updated)
             return
         }
         val next = (s.currentPlayer + 1) % s.playerCount
@@ -177,7 +217,8 @@ class GameViewModel : ViewModel() {
             delay(650)
             val cur = _state.value
             if (cur.mode != GameMode.VS_AI || cur.currentPlayer != 1 || cur.winner != null) return@launch
-            when (val action = AiPlayer.chooseAction(cur.pawns, cur.walls, ai = 1, human = 0)) {
+            when (val action = AiPlayer.chooseAction(cur.pawns, cur.walls, ai = 1, human = 0,
+                difficulty = cur.difficulty, allowWalls = hasWallBudget(cur, 1))) {
                 is AiPlayer.Action.Move -> {
                     pushUndo()
                     sound.playMove()
@@ -186,6 +227,7 @@ class GameViewModel : ViewModel() {
                     advance(
                         cur.copy(
                             pawns = newPawns,
+                            history = cur.history + moveDescription(1, action.to),
                             aiThinking = false,
                             lastMove = LastMove(1, from, action.to, null)
                         )
@@ -197,6 +239,8 @@ class GameViewModel : ViewModel() {
                     advance(
                         cur.copy(
                             walls = cur.walls + action.wall,
+                            history = cur.history + wallDescription(1, action.wall),
+                            stats = recordWall(cur.stats),
                             aiThinking = false,
                             lastMove = LastMove(1, cur.pawns[1], cur.pawns[1], action.wall)
                         )

@@ -2,6 +2,9 @@ package com.quoridor.futuriste.model
 
 /** Les trois modes de jeu proposés dans le menu principal. */
 enum class GameMode { VS_AI, TWO_PLAYERS, FOUR_PLAYERS }
+enum class AiDifficulty(val label: String) { EASY("Facile"), MEDIUM("Tactique"), HARD("Maître") }
+
+data class GameStats(val p1Wins: Int = 0, val p2Wins: Int = 0, val games: Int = 0, val wallsPlaced: Int = 0)
 
 /** Dernier coup joué (pour les animations). */
 data class LastMove(
@@ -25,7 +28,12 @@ data class GameState(
     val validMoves: List<Position> = emptyList(),
     val aiThinking: Boolean = false,
     val lastMove: LastMove? = null,
-    val toast: String? = null
+    val toast: String? = null,
+    val wallLimit: Int? = null,
+    val difficulty: AiDifficulty = AiDifficulty.MEDIUM,
+    val avatars: List<String> = listOf("♟️", "🐉", "☀️", "🌙"),
+    val history: List<String> = emptyList(),
+    val stats: GameStats = GameStats()
 ) {
     companion object {
         fun initial(mode: GameMode): GameState {

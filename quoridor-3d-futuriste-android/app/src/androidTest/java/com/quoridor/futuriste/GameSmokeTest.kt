@@ -3,6 +3,7 @@ package com.quoridor.futuriste
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -27,7 +28,7 @@ class GameSmokeTest {
         val right = compose.onNodeWithTag("joueur-droite").fetchSemanticsNode().boundsInRoot
         assertTrue(left.right <= board.left && board.right <= right.left)
         assertTrue(kotlin.math.abs((left.left + right.right) / 2 - board.center.x) < 2f)
-        compose.onNodeWithText("Tour de Blue Pulse · Murs illimités").assertIsDisplayed()
+        compose.onNodeWithText("Tour de Joueur 1 · Murs illimités").assertIsDisplayed()
     }
 
     @Test fun soloStartsAndMoveTriggersAi() {
@@ -36,7 +37,7 @@ class GameSmokeTest {
             click(Offset(width * 0.5f, height * (7.5f / 9f)))
         }
         compose.waitUntil(10_000) {
-            compose.onAllNodes(androidx.compose.ui.test.hasText("Tour de Blue Pulse · Murs illimités")).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(androidx.compose.ui.test.hasText("Tour de Joueur 1 · Murs illimités")).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
@@ -45,17 +46,25 @@ class GameSmokeTest {
         compose.onNodeWithTag("plateau").performTouchInput {
             click(Offset(width * 0.5f, height * (7.5f / 9f)))
         }
-        compose.onNodeWithText("Tour de Red Magma · Murs illimités").assertIsDisplayed()
+        compose.onNodeWithText("Tour de Joueur 2 · Murs illimités").assertIsDisplayed()
         compose.onNodeWithText("—  Horizontal").performClick()
         compose.onNodeWithTag("plateau").performTouchInput {
             click(Offset(width * 0.45f, height * 0.45f))
         }
         compose.onNodeWithText("Mur prêt — confirmez ou annulez").assertIsDisplayed()
         compose.onNodeWithText("✓ CONFIRMER").performClick()
-        compose.onNodeWithText("Tour de Blue Pulse · Murs illimités").assertIsDisplayed()
+        compose.onNodeWithText("Tour de Joueur 1 · Murs illimités").assertIsDisplayed()
         compose.onNodeWithText("⟲  ANNULER LE COUP").performScrollTo().performClick()
-        compose.onNodeWithText("Tour de Red Magma · Murs illimités").assertIsDisplayed()
+        compose.onNodeWithText("Tour de Joueur 2 · Murs illimités").assertIsDisplayed()
     }
 
-    @Test fun fourPlayersStarts() { startGame("4 joueurs") }
+    @Test fun settingsChangeWallBudgetAndDifficulty() {
+        startGame("2 joueurs")
+        compose.onNodeWithContentDescription("Réglages").performClick()
+        compose.onNodeWithText("Maître").performScrollTo().performClick()
+        compose.onNodeWithText("10 Murs").performScrollTo().performClick()
+        compose.onNodeWithText("APPLIQUER").performClick()
+        compose.onNodeWithText("Tour de Joueur 1 · Murs 10").assertIsDisplayed()
+        compose.onNodeWithTag("plateau").assertIsDisplayed()
+    }
 }

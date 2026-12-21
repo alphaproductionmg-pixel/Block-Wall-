@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material.icons.filled.VolumeOff
@@ -52,6 +53,7 @@ import com.quoridor.futuriste.model.GameMode
 import com.quoridor.futuriste.model.GameState
 import com.quoridor.futuriste.model.PlayerInfo
 import com.quoridor.futuriste.model.Players
+import com.quoridor.futuriste.model.QuoridorRules
 import com.quoridor.futuriste.ui.theme.AccentGreenDark
 import com.quoridor.futuriste.ui.theme.AccentGreenShadow
 import com.quoridor.futuriste.ui.theme.NeonBlue
@@ -68,7 +70,10 @@ fun GameScreen(
     reduceAnimations: Boolean
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var soundOn by remember { mutableStateOf(true) }
+    var soundOn by remember { mutableStateOf(viewModel.sound.enabled) }
+    var showSettings by remember { mutableStateOf(false) }
+    var showStats by remember { mutableStateOf(false) }
+    var showRules by remember { mutableStateOf(false) }
 
     SciFiBackground {
         Column(Modifier.fillMaxSize().padding(6.dp)) {
@@ -87,6 +92,9 @@ fun GameScreen(
                     Text(noticeText(state), color = if (state.toast != null) Color(0xFFFB7185) else TextMuted,
                         fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                         maxLines = 2, modifier = Modifier.padding(horizontal = 4.dp))
+                }
+                HudButton(onClick = { showSettings = true }) {
+                    Icon(Icons.Filled.Settings, contentDescription = "Réglages", tint = TextPrimary)
                 }
                 HudButton(onClick = {
                     soundOn = !soundOn
@@ -125,12 +133,25 @@ fun GameScreen(
                     ) {
                         PlayerPanelFor(1, state, viewModel, Modifier.fillMaxWidth())
                         if (state.playerCount == 4) PlayerPanelFor(3, state, viewModel, Modifier.fillMaxWidth())
+                        NeonButton(text = "HISTORIQUE & SCORES", onClick = { showStats = true },
+                            enabled = true, fill = Color(0xFF1E293B), edge = Color(0xFF020617),
+                            content = TextPrimary, modifier = Modifier.fillMaxWidth(), fontSize = 9.sp)
+                        NeonButton(text = "RÈGLES", onClick = { showRules = true },
+                            enabled = true, fill = Color(0xFF1E293B), edge = Color(0xFF020617),
+                            content = TextPrimary, modifier = Modifier.fillMaxWidth(), fontSize = 10.sp)
                     }
                 }
             }
         }
+        if (showSettings) GameSettingsDialog(state, onDismiss = { showSettings = false },
+            onApply = { mode, difficulty, limit, avatars ->
+                viewModel.configure(mode, difficulty, limit, avatars)
+                showSettings = false
+            })
+        if (showStats) GameStatsDialog(state, onDismiss = { showStats = false })
+        if (showRules) GameRulesDialog(onDismiss = { showRules = false })
         state.winner?.let { winnerIndex ->
-            VictoryOverlay(winner = Players.info(winnerIndex), reduceAnimations = reduceAnimations,
+            VictoryOverlay(winner = Players.info(winnerIndex).copy(name = playerDisplayName(state, winnerIndex)), reduceAnimations = reduceAnimations,
                 onNewGame = { viewModel.newGame(state.mode) })
         }
     }
@@ -145,6 +166,8 @@ private fun PlayerPanelFor(
 ) {
     val info = Players.info(index)
     val isActive = state.winner == null && state.currentPlayer == index
+    val wallsText = state.wallLimit?.let { (it - state.walls.count { wall -> wall.owner == index }).coerceAtLeast(0).toString() } ?: "∞"
+    val distance = QuoridorRules.distanceToGoal(state.walls, state.pawns[index], index)
     val humanTurn = isActive && !(state.mode == GameMode.VS_AI && index == 1)
     if (!isActive) {
         Row(
@@ -154,18 +177,21 @@ private fun PlayerPanelFor(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(if (state.mode == GameMode.VS_AI && index == 1) "Ordinateur" else info.name,
-                color = info.color, fontSize = 12.sp, maxLines = 1)
-            Text("∞", color = info.color)
+            Column(Modifier.weight(1f)) {
+                Text("${state.avatars[index]} ${playerDisplayName(state, index)}", color = info.color, fontSize = 12.sp, maxLines = 1)
+                Text("$distance pas", color = TextMuted, fontSize = 10.sp)
+            }
+            Text(wallsText, color = info.color)
         }
         return
     }
     PlayerPanel(
-        info = if (state.mode == GameMode.VS_AI && index == 1) info.copy(name = "Ordinateur") else info,
+        info = info.copy(name = playerDisplayName(state, index)),
         isActive = isActive,
         canConfirm = humanTurn && state.previewWall?.owner == index,
         canCancel = humanTurn && (state.previewWall != null || state.wallMode),
         orientation = state.orientation,
+        avatar = state.avatars[index], wallsText = wallsText, distance = distance,
         onOrientation = viewModel::setOrientation,
         onConfirm = viewModel::confirmWall,
         onCancel = viewModel::cancelWall,
@@ -180,15 +206,15 @@ private fun modeLabel(mode: GameMode): String = when (mode) {
 }
 
 private fun playerDisplayName(state: GameState, index: Int): String =
-    if (state.mode == GameMode.VS_AI && index == 1) "Ordinateur" else Players.info(index).name
+    if (state.mode == GameMode.VS_AI && index == 1) "IA ${state.difficulty.label}" else Players.info(index).name
 
 private fun noticeText(state: GameState): String = when {
     state.winner != null -> "Partie terminée"
     state.aiThinking -> "Ordinateur réfléchit…"
+    state.toast != null -> state.toast
     state.previewWall != null -> "Mur prêt — confirmez ou annulez"
     state.wallMode -> "Mode mur : choisissez une intersection"
-    state.toast != null -> state.toast
-    else -> "Tour de ${playerDisplayName(state, state.currentPlayer)} · Murs illimités"
+    else -> "Tour de ${playerDisplayName(state, state.currentPlayer)} · Murs ${state.wallLimit ?: "illimités"}"
 }
 
 /** Overlay de victoire avec halo pulsant aux couleurs du gagnant. */

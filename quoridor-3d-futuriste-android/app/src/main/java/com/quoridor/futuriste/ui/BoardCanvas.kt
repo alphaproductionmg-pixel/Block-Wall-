@@ -205,7 +205,7 @@ fun BoardCanvas(
 
         // Pions sphériques.
         state.pawns.forEachIndexed { i, _ ->
-            drawPawn(i, pawnAnims[i].value, cell)
+            drawPawn(i, pawnAnims[i].value, cell, state.avatars.getOrElse(i) { "●" })
         }
     }
 }
@@ -289,7 +289,7 @@ private fun DrawScope.drawWall(w: Wall, pad: Float, cell: Float, scale: Float, p
     }
 }
 
-private fun DrawScope.drawPawn(index: Int, center: Offset, cell: Float) {
+private fun DrawScope.drawPawn(index: Int, center: Offset, cell: Float, avatar: String) {
     val info = Players.info(index)
     val radius = cell * 0.36f
     val dark = info.color.copy(
@@ -329,6 +329,6 @@ private fun DrawScope.drawPawn(index: Int, center: Offset, cell: Float) {
             typeface = Typeface.DEFAULT_BOLD
             isAntiAlias = true
         }
-        drawText("${index + 1}", center.x, center.y + paint.textSize * 0.35f, paint)
+        drawText(avatar, center.x, center.y + paint.textSize * 0.35f, paint)
     }
 }

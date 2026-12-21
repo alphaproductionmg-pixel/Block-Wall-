@@ -65,14 +65,14 @@ fun MainMenuScreen(onModeSelected: (GameMode) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    "QUORIDOR 3D",
+                    "WALL BLOCK",
                     color = TextPrimary,
                     fontWeight = FontWeight.Black,
                     fontSize = 22.sp,
                     letterSpacing = 3.sp
                 )
                 Text(
-                    "STRATÉGIE · FUTURISTE · 3D",
+                    "QUORIDOR · MURS & SAUTS TACTIQUES",
                     color = NeonBlue,
                     fontWeight = FontWeight.Bold,
                     fontSize = 9.sp,
@@ -105,13 +105,7 @@ fun MainMenuScreen(onModeSelected: (GameMode) -> Unit) {
                     highlighted = false,
                     onClick = { onModeSelected(GameMode.TWO_PLAYERS) }
                 )
-                ModeCard(
-                    icon = Icons.Filled.Groups,
-                    title = "4 joueurs",
-                    subtitle = "Le chaos sur le plateau",
-                    highlighted = false,
-                    onClick = { onModeSelected(GameMode.FOUR_PLAYERS) }
-                )
+
 
                 Text(
                     "MURS ILLIMITÉS  ·  UN CHEMIN RESTE TOUJOURS OUVERT",
