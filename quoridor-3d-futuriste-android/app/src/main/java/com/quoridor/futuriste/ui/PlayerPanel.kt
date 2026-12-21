@@ -41,6 +41,9 @@ fun PlayerPanel(
     canConfirm: Boolean,
     canCancel: Boolean,
     orientation: Orientation,
+    avatar: String,
+    wallsText: String,
+    distance: Int,
     onOrientation: (Orientation) -> Unit,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
@@ -73,16 +76,17 @@ fun PlayerPanel(
                         .border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(8.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("${info.index + 1}", color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                    Text(avatar, color = Color.White, fontSize = 15.sp)
                 }
                 Column(Modifier.weight(1f)) {
                     Text(info.name, color = TextPrimary, fontWeight = FontWeight.Bold,
                         fontSize = 12.sp, maxLines = 1)
                     if (isActive) Text("À JOUER", color = info.color, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                 }
-                Text("∞", color = info.color, fontWeight = FontWeight.Black, fontSize = 14.sp)
+                Text(wallsText, color = info.color, fontWeight = FontWeight.Black, fontSize = 12.sp)
             }
 
+            Text("$distance pas · Murs $wallsText", color = TextMuted, fontSize = 10.sp)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth()

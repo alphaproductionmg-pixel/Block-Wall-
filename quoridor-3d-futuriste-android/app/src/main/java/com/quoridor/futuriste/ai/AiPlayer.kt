@@ -1,5 +1,6 @@
 package com.quoridor.futuriste.ai
 
+import com.quoridor.futuriste.model.AiDifficulty
 import com.quoridor.futuriste.model.Orientation
 import com.quoridor.futuriste.model.Position
 import com.quoridor.futuriste.model.QuoridorRules
@@ -26,13 +27,18 @@ object AiPlayer {
         pawns: List<Position>,
         walls: List<Wall>,
         ai: Int,
-        human: Int
+        human: Int,
+        difficulty: AiDifficulty = AiDifficulty.MEDIUM,
+        allowWalls: Boolean = true
     ): Action? {
+        if (difficulty == AiDifficulty.EASY) {
+            return QuoridorRules.legalMoves(pawns, walls, ai).randomOrNull()?.let { Action.Move(it) }
+        }
         val humanDist = QuoridorRules.distanceToGoal(walls, pawns[human], human)
         val aiDist = QuoridorRules.distanceToGoal(walls, pawns[ai], ai)
 
         // 1) Mur défensif quand le joueur est proche de la victoire.
-        if (humanDist <= 2) {
+        if (allowWalls && humanDist <= (if (difficulty == AiDifficulty.HARD) 5 else 2)) {
             var bestWall: Wall? = null
             var bestImpact = 0
             for (r in 0 until QuoridorRules.SIZE - 1) {
@@ -42,7 +48,7 @@ object AiPlayer {
                         if (!QuoridorRules.canPlaceWall(pawns, walls, w)) continue
                         val delay = QuoridorRules.distanceToGoal(walls, pawns[human], human, w) - humanDist
                         val own = QuoridorRules.distanceToGoal(walls, pawns[ai], ai, w)
-                        if (delay > bestImpact && delay >= 2 && own <= aiDist + 1) {
+                        if (delay > bestImpact && delay >= (if (difficulty == AiDifficulty.HARD) 1 else 2) && own <= aiDist + 1) {
                             bestWall = w
                             bestImpact = delay
                         }

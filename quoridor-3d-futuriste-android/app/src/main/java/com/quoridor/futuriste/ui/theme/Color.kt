@@ -3,9 +3,9 @@ package com.quoridor.futuriste.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // Fond spatial sombre (repris du prototype)
-val SpaceDeep = Color(0xFF070A13)
+val SpaceDeep = Color(0xFF090D16)
 val SpaceMid = Color(0xFF0B1120)
-val PanelDark = Color(0xFF0F172A)
+val PanelDark = Color(0xFF111827)
 val PanelGlass = Color(0xB30F172A)
 
 // Plateau : cases en relief
@@ -15,8 +15,8 @@ val CellBorder = Color(0xFF475569)
 val BoardFrame = Color(0xFF162238)
 
 // Néons des joueurs
-val NeonBlue = Color(0xFF00D4FF)
-val NeonRed = Color(0xFFFF3B5C)
+val NeonBlue = Color(0xFF00E5FF)
+val NeonRed = Color(0xFFF59E0B)
 val NeonGold = Color(0xFFF59E0B)
 val NeonViolet = Color(0xFFA855F7)
 

@@ -15,14 +15,14 @@ data class PlayerInfo(
 /** Les quatre joueurs possibles, repris du prototype (noms et couleurs). */
 object Players {
 
-    val BLUE = Color(0xFF00D4FF)
-    val RED = Color(0xFFFF3B5C)
+    val BLUE = Color(0xFF00E5FF)
+    val RED = Color(0xFFF59E0B)
     val GOLD = Color(0xFFF59E0B)
     val VIOLET = Color(0xFFA855F7)
 
     val ALL: List<PlayerInfo> = listOf(
-        PlayerInfo(0, "Blue Pulse", BLUE, Color(0xFF38BDF8), Position(8, 4), "le haut"),
-        PlayerInfo(1, "Red Magma", RED, Color(0xFFFB7185), Position(0, 4), "le bas"),
+        PlayerInfo(0, "Joueur 1", BLUE, Color(0xFF38BDF8), Position(8, 4), "le haut"),
+        PlayerInfo(1, "Joueur 2", RED, Color(0xFFFBBF24), Position(0, 4), "le bas"),
         PlayerInfo(2, "Solar Flare", GOLD, Color(0xFFFBBF24), Position(4, 0), "la droite"),
         PlayerInfo(3, "Violet Nova", VIOLET, Color(0xFFC084FC), Position(4, 8), "la gauche")
     )
