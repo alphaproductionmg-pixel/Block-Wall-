@@ -1,8 +1,8 @@
 # Block Wall — version web de test
 
-Prototype jouable en mode paysage dans un navigateur : tourner le téléphone à l’horizontale puis ouvrir `index.html` ou servir ce dossier avec un serveur HTTP. Le jeu est une version web de test, pas une application Android. Les styles Tailwind et les polices sont chargés depuis des services externes et nécessitent une connexion.
+La version web reprend intégralement le fichier HTML fourni. Ouvrir `index.html` dans un navigateur ou servir ce dossier avec un serveur HTTP. Le jeu charge Tailwind et les polices depuis des services externes : une connexion est nécessaire pour obtenir l'apparence prévue.
 
-Modes : solo contre l'ordinateur, deux ou quatre joueurs sur le même appareil. Sélectionnez une case indiquée pour avancer, ou une orientation de mur puis une intersection et confirmez. Ctrl/Cmd + Z annule le dernier coup.
+Le fichier fourni propose deux modes : solo contre l'ordinateur et deux joueurs sur le même appareil. Il permet de choisir des murs illimités ou dix murs, la difficulté de l'IA et les émoticônes des joueurs. Cette version web ne comporte pas de mode quatre joueurs. L'application Android est un projet distinct et n'est pas modifiée par ce remplacement.
 
 ## Tests
 
