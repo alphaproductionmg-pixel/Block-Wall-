@@ -56,6 +56,9 @@ class GameSmokeTest {
         compose.onNodeWithText("Tour de Joueur 1 · Murs illimités").assertIsDisplayed()
         compose.onNodeWithText("⟲  ANNULER LE COUP").performScrollTo().performClick()
         compose.onNodeWithText("Tour de Joueur 2 · Murs illimités").assertIsDisplayed()
+        compose.onNodeWithText("HISTORIQUE & SCORES").performScrollTo().performClick()
+        compose.onNodeWithText("Historique (1 coups)").assertIsDisplayed()
+        compose.onNodeWithText("FERMER").performClick()
     }
 
     @Test fun settingsChangeWallBudgetAndDifficulty() {
@@ -63,8 +66,11 @@ class GameSmokeTest {
         compose.onNodeWithContentDescription("Réglages").performClick()
         compose.onNodeWithText("Maître").performScrollTo().performClick()
         compose.onNodeWithText("10 Murs").performScrollTo().performClick()
+        compose.onNodeWithText("Pion Joueur 1").performScrollTo()
+        compose.onNodeWithContentDescription("Pion 1 👑").performScrollTo().performClick()
         compose.onNodeWithText("APPLIQUER").performClick()
         compose.onNodeWithText("Tour de Joueur 1 · Murs 10").assertIsDisplayed()
+        compose.onNodeWithText("👑").assertIsDisplayed()
         compose.onNodeWithTag("plateau").assertIsDisplayed()
     }
 }

@@ -62,7 +62,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun hasWallBudget(s: GameState, player: Int): Boolean =
-        s.wallLimit == null || s.walls.count { it.owner == player } < s.wallLimit
+        s.remainingWalls(player)?.let { it > 0 } ?: true
 
     private fun moveDescription(player: Int, pos: Position) =
         "J${player + 1} → ${('A'.code + pos.col).toChar()}${9 - pos.row}"

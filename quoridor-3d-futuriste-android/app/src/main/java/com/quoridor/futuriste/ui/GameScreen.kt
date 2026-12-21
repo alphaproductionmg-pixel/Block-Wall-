@@ -166,7 +166,7 @@ private fun PlayerPanelFor(
 ) {
     val info = Players.info(index)
     val isActive = state.winner == null && state.currentPlayer == index
-    val wallsText = state.wallLimit?.let { (it - state.walls.count { wall -> wall.owner == index }).coerceAtLeast(0).toString() } ?: "∞"
+    val wallsText = state.remainingWalls(index)?.toString() ?: "∞"
     val distance = QuoridorRules.distanceToGoal(state.walls, state.pawns[index], index)
     val humanTurn = isActive && !(state.mode == GameMode.VS_AI && index == 1)
     if (!isActive) {

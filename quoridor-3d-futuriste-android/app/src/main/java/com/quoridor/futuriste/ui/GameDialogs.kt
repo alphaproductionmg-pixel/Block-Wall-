@@ -19,6 +19,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,13 +69,15 @@ fun GameSettingsDialog(
                 Text("Pion Joueur 1", fontWeight = FontWeight.Bold)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     avatars.forEach { avatar ->
-                        FilterChip(selected = avatar1 == avatar, onClick = { avatar1 = avatar }, label = { Text(avatar, fontSize = 20.sp) })
+                        FilterChip(selected = avatar1 == avatar, onClick = { avatar1 = avatar },
+                            modifier = Modifier.semantics { contentDescription = "Pion 1 $avatar" }, label = { Text(avatar, fontSize = 20.sp) })
                     }
                 }
                 Text("Pion Joueur 2 / IA", fontWeight = FontWeight.Bold)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     avatars.forEach { avatar ->
-                        FilterChip(selected = avatar2 == avatar, onClick = { avatar2 = avatar }, label = { Text(avatar, fontSize = 20.sp) })
+                        FilterChip(selected = avatar2 == avatar, onClick = { avatar2 = avatar },
+                            modifier = Modifier.semantics { contentDescription = "Pion 2 $avatar" }, label = { Text(avatar, fontSize = 20.sp) })
                     }
                 }
             }

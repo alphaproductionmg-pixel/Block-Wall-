@@ -35,6 +35,11 @@ data class GameState(
     val history: List<String> = emptyList(),
     val stats: GameStats = GameStats()
 ) {
+    /** Nombre de murs restants, ou null lorsque les murs sont illimités. */
+    fun remainingWalls(player: Int): Int? = wallLimit?.let { limit ->
+        (limit - walls.count { it.owner == player }).coerceAtLeast(0)
+    }
+
     companion object {
         fun initial(mode: GameMode): GameState {
             val count = if (mode == GameMode.FOUR_PLAYERS) 4 else 2
