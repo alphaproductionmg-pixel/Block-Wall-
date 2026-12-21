@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BOMB WALL // Duel 2 Joueurs</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-carbon: #080c14;
+      --cyan: #00e5ff;
+      --amber: #f59e0b;
+      --crimson: #ef4444;
+      --lime: #84cc16;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--bg-carbon);
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(0, 229, 255, 0.14), transparent 40%),
+        radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.15), transparent 42%),
+        radial-gradient(circle at 50% 100%, rgba(239, 68, 68, 0.09), transparent 48%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 2px, transparent 2px, transparent 10px);
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-arcade {
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    .carbon-card {
+      background: linear-gradient(155deg, rgba(19, 28, 45, 0.94), rgba(8, 12, 20, 0.97));
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      box-shadow:
+        0 18px 45px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+    }
+
+    .board-frame {
+      background: linear-gradient(180deg, #0c1322 0%, #060911 100%);
+      border: 1.5px solid rgba(245, 158, 11, 0.36);
+      box-shadow:
+        0 0 0 1px rgba(0, 229, 255, 0.18),
+        0 24px 70px rgba(0, 0, 0, 0.85),
+        0 0 42px rgba(245, 158, 11, 0.14);
+      border-radius: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-arcade {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border-radius: 12px;
+      transition: transform 0.14s ease, box-shadow 0.18s ease, filter 0.18s ease, background 0.18s ease;
+      cursor: pointer;
+    }
+
+    .btn-arcade:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    .btn-arcade:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-arcade:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, #00e5ff 0%, #0284c7 100%);
+      color: #041019;
+      box-shadow: 0 8px 22px rgba(0, 229, 255, 0.28);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #fbbf24 0%, #ea580c 100%);
+      color: #140802;
+      box-shadow: 0 8px 22px rgba(245, 158, 11, 0.28);
+    }
+
+    .btn-crimson {
+      background: linear-gradient(135deg, #f43f5e 0%, #b91c1c 100%);
+      color: #fff1f2;
+      box-shadow: 0 8px 22px rgba(244, 63, 94, 0.3);
+    }
+
+    .btn-ghost {
+      background: rgba(15, 23, 42, 0.88);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+    }
+
+    .emoji-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 1.1rem;
+      background: rgba(2, 6, 23, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+
+    .emoji-btn:hover {
+      transform: scale(1.1);
+      border-color: rgba(255, 255, 255, 0.55);
+    }
+
+    .emoji-btn.active-p1 {
+      border-color: #00e5ff;
+      background: rgba(0, 229, 255, 0.22);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.45);
+      transform: scale(1.1);
+    }
+
+    .emoji-btn.active-p2 {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.22);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.45);
+      transform: scale(1.1);
+    }
+
+    canvas#bombCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center px-3 py-3 sm:px-5 sm:py-4 gap-3">
+  <a href="../index.html" style="position:fixed;bottom:8px;left:8px;z-index:1000;background:#102335;color:#67e8f9;border:1px solid #22d3ee;border-radius:8px;padding:7px 12px;font: bold 12px sans-serif;text-decoration:none">← Menu des jeux</a>
+
+
+  <!-- Barre Supérieure -->
+  <header class="w-full max-w-6xl carbon-card px-4 py-3 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-rose-500 via-slate-900 to-amber-400 p-[2px] shadow-lg shadow-rose-500/20">
+        <div class="w-full h-full rounded-[10px] bg-slate-950 flex items-center justify-center font-arcade text-lg font-bold text-amber-300">
+          BW
+        </div>
+      </div>
+      <div>
+        <h1 class="font-arcade text-xl sm:text-2xl font-bold tracking-wider uppercase leading-none bg-gradient-to-r from-cyan-300 via-amber-300 to-rose-400 bg-clip-text text-transparent">
+          BOMB WALL // DUEL 2J
+        </h1>
+        <p class="text-[11px] text-slate-400 tracking-widest uppercase mt-0.5">
+          Murs Destructibles • Bombes en Croix • Piège Tactique
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="btnRules" type="button" class="btn-ghost btn-arcade px-3 py-2 text-xs">
+        Règles
+      </button>
+      <button id="btnSound" type="button" class="btn-ghost btn-arcade px-3 py-2 text-xs">
+        🔊 Son
+      </button>
+    </div>
+  </header>
+
+  <!-- Layout Principal -->
+  <main class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- Joueur 1 & Actions -->
+    <aside class="lg:col-span-3 flex flex-col gap-3">
+      <div id="cardP1" class="carbon-card p-4 border-l-4 border-l-cyan-400 transition-all">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2.5">
+            <div id="p1Avatar" class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-400/60 flex items-center justify-center text-2xl shadow-[0_0_16px_rgba(0,229,255,0.3)]">
+              💣
+            </div>
+            <div>
+              <div class="font-arcade text-sm font-bold uppercase text-cyan-300">Joueur 1</div>
+              <div class="text-[11px] text-slate-400">ZQSD / WASD</div>
+            </div>
+          </div>
+          <span id="p1Score" class="font-arcade text-xs px-2.5 py-1 rounded-lg bg-slate-950 border border-cyan-500/30 text-cyan-300">
+            0 W
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 mt-3 text-center">
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2">
+            <div class="text-[10px] text-slate-400 uppercase">Bombes</div>
+            <div id="p1Bombs" class="font-arcade text-base font-bold text-rose-400">2</div>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2">
+            <div class="text-[10px] text-slate-400 uppercase">Murs ∞</div>
+            <div id="p1WallsCount" class="font-arcade text-base font-bold text-amber-300">0</div>
+          </div>
+        </div>
+
+        <div class="mt-3 pt-3 border-t border-slate-800/90">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">Émoji J1</div>
+          <div id="p1EmojiPicker" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Commandes du Tour -->
+      <div class="carbon-card p-4 flex flex-col gap-2">
+        <div class="font-arcade text-xs uppercase tracking-wider text-slate-300 mb-0.5">Action du Tour</div>
+        <button id="btnModeMove" type="button" class="btn-cyan btn-arcade py-2.5 text-xs">
+          ♟ Déplacer
+        </button>
+        <button id="btnModeWall" type="button" class="btn-amber btn-arcade py-2.5 text-xs">
+          🧱 Poser Mur (2 PV)
+        </button>
+        <button id="btnModeBomb" type="button" class="btn-crimson btn-arcade py-2.5 text-xs">
+          💣 Poser Bombe (2 tours)
+        </button>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="btnRestart" type="button" class="btn-ghost btn-arcade py-2 text-xs">
+            ⟳ Manche
+          </button>
+          <button id="btnResetScores" type="button" class="btn-ghost btn-arcade py-2 text-xs">
+            Reset Scores
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Centre : Arène 9x9 -->
+    <section class="lg:col-span-6 flex flex-col items-center gap-2.5">
+      <div class="w-full carbon-card px-4 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span id="turnDot" class="w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_10px_#00e5ff]"></span>
+          <span id="turnLabel" class="font-arcade text-sm sm:text-base font-bold uppercase tracking-wider text-cyan-300">
+            Tour du Joueur 1
+          </span>
+        </div>
+        <span id="modeBadge" class="font-arcade text-xs px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/50 text-cyan-200">
+          DÉPLACEMENT
+        </span>
+      </div>
+
+      <div id="boardWrapper" class="board-frame w-full aspect-square max-w-[660px]">
+        <canvas id="bombCanvas"></canvas>
+
+        <div id="toastMsg" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-slate-950/95 border border-rose-500/80 text-rose-200 font-arcade text-xs tracking-wider uppercase opacity-0 transition-opacity duration-200 z-20">
+        </div>
+
+        <div id="winOverlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-5 z-30">
+          <div class="carbon-card max-w-sm w-full p-6 text-center border border-amber-400/40">
+            <div id="winEmoji" class="text-6xl mb-2">💥</div>
+            <h2 id="winTitle" class="font-arcade text-2xl font-bold uppercase text-amber-300 mb-1">
+              Victoire !
+            </h2>
+            <p id="winDesc" class="text-sm text-slate-300 mb-5">
+              L'adversaire a été éliminé.
+            </p>
+            <button id="btnPlayAgain" type="button" class="btn-cyan btn-arcade w-full py-3 text-sm">
+              Nouvelle Manche
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- D-Pad Tactile Mobile -->
+      <div class="w-full carbon-card p-3 flex items-center justify-between gap-3 lg:hidden">
+        <span class="text-xs text-slate-400 font-arcade uppercase">Déplacement</span>
+        <div class="grid grid-cols-3 gap-1.5 w-36">
+          <div></div>
+          <button type="button" data-dir="-1,0" class="pad-btn btn-ghost btn-arcade py-2 text-xs">↑</button>
+          <div></div>
+          <button type="button" data-dir="0,-1" class="pad-btn btn-ghost btn-arcade py-2 text-xs">←</button>
+          <button type="button" data-dir="1,0" class="pad-btn btn-ghost btn-arcade py-2 text-xs">↓</button>
+          <button type="button" data-dir="0,1" class="pad-btn btn-ghost btn-arcade py-2 text-xs">→</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Joueur 2 & Journal -->
+    <aside class="lg:col-span-3 flex flex-col gap-3">
+      <div id="cardP2" class="carbon-card p-4 border-l-4 border-l-amber-400 transition-all">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2.5">
+            <div id="p2Avatar" class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-400/60 flex items-center justify-center text-2xl shadow-[0_0_16px_rgba(245,158,11,0.3)]">
+              🧨
+            </div>
+            <div>
+              <div class="font-arcade text-sm font-bold uppercase text-amber-300">Joueur 2</div>
+              <div class="text-[11px] text-slate-400">Flèches</div>
+            </div>
+          </div>
+          <span id="p2Score" class="font-arcade text-xs px-2.5 py-1 rounded-lg bg-slate-950 border border-amber-500/30 text-amber-300">
+            0 W
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 mt-3 text-center">
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2">
+            <div class="text-[10px] text-slate-400 uppercase">Bombes</div>
+            <div id="p2Bombs" class="font-arcade text-base font-bold text-rose-400">2</div>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2">
+            <div class="text-[10px] text-slate-400 uppercase">Murs ∞</div>
+            <div id="p2WallsCount" class="font-arcade text-base font-bold text-amber-300">0</div>
+          </div>
+        </div>
+
+        <div class="mt-3 pt-3 border-t border-slate-800/90">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">Émoji J2</div>
+          <div id="p2EmojiPicker" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <div class="carbon-card p-4 flex flex-col h-[260px]">
+        <div class="flex items-center justify-between mb-2">
+          <span class="font-arcade text-xs uppercase tracking-wider text-slate-300">Journal Explosif</span>
+          <span id="roundLabel" class="font-arcade text-xs text-slate-400">Manche 1</span>
+        </div>
+        <div id="historyLog" class="flex-1 overflow-y-auto space-y-1.5 pr-1 text-xs">
+          <div class="text-slate-500 italic">Pose des murs et fais sauter les lignes !</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Modal Règles -->
+  <div id="rulesModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="carbon-card max-w-lg w-full p-6 border border-amber-400/35">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-arcade text-xl font-bold uppercase text-amber-300">Règles — Bomb Wall (2 Joueurs)</h2>
+        <button id="btnCloseRules" type="button" class="btn-ghost btn-arcade px-3 py-1 text-xs">✕</button>
+      </div>
+      <ul class="space-y-2.5 text-sm text-slate-300 leading-relaxed">
+        <li><strong class="text-white">Victoire :</strong> Élimine l'adversaire avec une explosion ou atteins la ligne opposée (J1 en haut, J2 en bas).</li>
+        <li><strong class="text-amber-300">Murs Destructibles (∞) :</strong> Pose autant de murs que tu veux (2 PV chacun).</li>
+        <li><strong class="text-rose-400">Bombes en Croix :</strong> Chaque joueur a 2 bombes max actives. Elles explosent après 2 tours dans un rayon de 2 cases en croix, détruisant les murs et déclenchant des réactions en chaîne.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const GRID = 9;
+      const MAX_BOMBS = 2;
+      const SCORE_KEY = 'bomb_wall_2p_scores_v1';
+
+      const P1_EMOJIS = ['💣', '🔥', '⚡', '💀', '🐺', '🤖', '🛡️', '🎯'];
+      const P2_EMOJIS = ['🧨', '🐉', '👑', '💥', '⚙️', '👾', '🦁', '🚀'];
+
+      // Audio Web Audio API
+      class SoundFX {
+        constructor() { this.ctx = null; this.enabled = true; }
+        unlock() {
+          if (!this.enabled) return;
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              this.ctx = new AC();
+            }
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+          } catch (_) {}
+        }
+        tone(f, d, type = 'triangle', vol = 0.08, end = null) {
+          if (!this.enabled || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(f, now);
+            if (end) osc.frequency.exponentialRampToValueAtTime(Math.max(35, end), now + d);
+            g.gain.setValueAtTime(vol, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + d);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + d);
+          } catch (_) {}
+        }
+        move() { this.tone(320, 0.08, 'triangle', 0.07, 480); }
+        wall() { this.tone(180, 0.12, 'square', 0.06, 100); }
+        plant() { this.tone(240, 0.1, 'sine', 0.07, 150); }
+        boom() { this.tone(120, 0.36, 'sawtooth', 0.12, 36); }
+      }
+      const sfx = new SoundFX();
+
+      const canvas = document.getElementById('bombCanvas');
+      const ctx = canvas.getContext('2d');
+      const boardWrapper = document.getElementById('boardWrapper');
+
+      let scores = (() => {
+        try { return { p1: 0, p2: 0, round: 1, ...JSON.parse(localStorage.getItem(SCORE_KEY) || '{}') }; }
+        catch (_) { return { p1: 0, p2: 0, round: 1 }; }
+      })();
+
+      const state = {
+        turn: 0,
+        modeAction: 'move', // 'move' | 'wall' | 'bomb'
+        players: [
+          { r: 8, c: 4, goalRow: 0, emoji: '💣', color: '#00e5ff', wallsPlaced: 0 },
+          { r: 0, c: 4, goalRow: 8, emoji: '🧨', color: '#f59e0b', wallsPlaced: 0 }
+        ],
+        walls: new Map(), // "r,c" -> { hp, owner }
+        bombs: [], // { r, c, owner, timer }
+        blasts: [], // { r, c, life }
+        particles: [],
+        history: [],
+        hover: null,
+        winner: null,
+        toastTimer: null
+      };
+
+      function showToast(msg) {
+        const el = document.getElementById('toastMsg');
+        el.textContent = msg;
+        el.classList.remove('opacity-0');
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => el.classList.add('opacity-0'), 1500);
+      }
+
+      function spawnBurst(x, y, color, count = 14) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 50 + Math.random() * 180;
+          state.particles.push({
+            x, y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            life: 0.45 + Math.random() * 0.25,
+            maxLife: 0.7,
+            color,
+            size: 3 + Math.random() * 4
+          });
+        }
+      }
+
+      function isBlocked(r, c) {
+        if (r < 0 || r >= GRID || c < 0 || c >= GRID) return true;
+        if (state.walls.has(`${r},${c}`)) return true;
+        if (state.bombs.some(b => b.r === r && b.c === c)) return true;
+        return false;
+      }
+
+      function getValidMoves(idx) {
+        const p = state.players[idx];
+        const opp = state.players[1 - idx];
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        const res = [];
+        for (const [dr, dc] of dirs) {
+          const nr = p.r + dr;
+          const nc = p.c + dc;
+          if (!isBlocked(nr, nc) && !(opp.r === nr && opp.c === nc)) {
+            res.push({ r: nr, c: nc });
+          }
+        }
+        return res;
+      }
+
+      function finishRound(winnerIdx, reason) {
+        state.winner = winnerIdx;
+        if (winnerIdx === 0) scores.p1 += 1;
+        else scores.p2 += 1;
+        scores.round += 1;
+        localStorage.setItem(SCORE_KEY, JSON.stringify(scores));
+
+        const w = state.players[winnerIdx];
+        document.getElementById('winEmoji').textContent = w.emoji;
+        document.getElementById('winTitle').textContent = `Victoire Joueur ${winnerIdx + 1} !`;
+        document.getElementById('winDesc').textContent = reason;
+        document.getElementById('winOverlay').classList.remove('hidden');
+        updateUI();
+      }
+
+      function tickBombs() {
+        const queue = [];
+        state.bombs.forEach(b => { b.timer -= 1; if (b.timer <= 0) queue.push(b); });
+        if (!queue.length) return;
+
+        sfx.boom();
+        const geom = getGeom();
+        const exploded = new Set();
+
+        while (queue.length) {
+          const b = queue.shift();
+          const bKey = `${b.r},${b.c}`;
+          if (exploded.has(bKey)) continue;
+          exploded.add(bKey);
+          state.bombs = state.bombs.filter(item => item !== b);
+
+          const cells = [{ r: b.r, c: b.c }];
+          const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+          for (const [dr, dc] of dirs) {
+            for (let step = 1; step <= 2; step++) {
+              const nr = b.r + dr * step;
+              const nc = b.c + dc * step;
+              if (nr < 0 || nr >= GRID || nc < 0 || nc >= GRID) break;
+              cells.push({ r: nr, c: nc });
+              const wKey = `${nr},${nc}`;
+              if (state.walls.has(wKey)) {
+                const wall = state.walls.get(wKey);
+                wall.hp -= 2;
+                if (wall.hp <= 0) state.walls.delete(wKey);
+                break;
+              }
+              const chainBomb = state.bombs.find(item => item.r === nr && item.c === nc);
+              if (chainBomb) queue.push(chainBomb);
+            }
+          }
+
+          for (const cell of cells) {
+            state.blasts.push({ r: cell.r, c: cell.c, life: 0.55 });
+            spawnBurst(
+              geom.originX + (cell.c + 0.5) * geom.cell,
+              geom.originY + (cell.r + 0.5) * geom.cell,
+              '#fbbf24',
+              8
+            );
+
+            // Dégâts joueurs
+            state.players.forEach((p, idx) => {
+              if (p.r === cell.r && p.c === cell.c && state.winner === null) {
+                const winner = 1 - idx;
+                finishRound(winner, `Joueur ${idx + 1} a été soufflé par une bombe !`);
+              }
+            });
+          }
+        }
+      }
+
+      function endTurn(logText) {
+        if (logText) state.history.unshift(logText);
+        if (state.winner === null) {
+          tickBombs();
+        }
+        if (state.winner === null) {
+          state.turn = 1 - state.turn;
+          state.modeAction = 'move';
+        }
+        updateUI();
+      }
+
+      function doMove(r, c) {
+        if (state.winner !== null) return;
+        const idx = state.turn;
+        const p = state.players[idx];
+        const valid = getValidMoves(idx);
+        if (!valid.some(m => m.r === r && m.c === c)) {
+          showToast('Déplacement invalide');
+          return;
+        }
+        p.r = r;
+        p.c = c;
+        sfx.move();
+        if (p.r === p.goalRow) {
+          finishRound(idx, `Joueur ${idx + 1} a atteint la ligne adverse !`);
+          return;
+        }
+        endTurn(`${p.emoji} J${idx + 1} → (${r + 1},${c + 1})`);
+      }
+
+      function doWall(r, c) {
+        if (state.winner !== null) return;
+        const idx = state.turn;
+        const p = state.players[idx];
+        const opp = state.players[1 - idx];
+        if (r < 0 || r >= GRID || c < 0 || c >= GRID) return;
+        const key = `${r},${c}`;
+        if (state.walls.has(key) || (p.r === r && p.c === c) || (opp.r === r && opp.c === c) || state.bombs.some(b => b.r === r && b.c === c)) {
+          showToast('Impossible de poser un mur ici');
+          return;
+        }
+        state.walls.set(key, { hp: 2, owner: idx });
+        p.wallsPlaced += 1;
+        sfx.wall();
+        endTurn(`🧱 J${idx + 1} mur (${r + 1},${c + 1})`);
+      }
+
+      function doBomb(r, c) {
+        if (state.winner !== null) return;
+        const idx = state.turn;
+        const p = state.players[idx];
+        const activeOwn = state.bombs.filter(b => b.owner === idx).length;
+        if (activeOwn >= MAX_BOMBS) {
+          showToast('Max 2 bombes actives');
+          return;
+        }
+        if (r < 0 || r >= GRID || c < 0 || c >= GRID || state.walls.has(`${r},${c}`) || state.bombs.some(b => b.r === r && b.c === c)) {
+          showToast('Case indisponible pour une bombe');
+          return;
+        }
+        state.bombs.push({ r, c, owner: idx, timer: 2 });
+        sfx.plant();
+        endTurn(`💣 J${idx + 1} bombe (${r + 1},${c + 1})`);
+      }
+
+      function resetRound() {
+        state.turn = 0;
+        state.modeAction = 'move';
+        state.winner = null;
+        state.players[0].r = 8; state.players[0].c = 4; state.players[0].wallsPlaced = 0;
+        state.players[1].r = 0; state.players[1].c = 4; state.players[1].wallsPlaced = 0;
+        state.walls.clear();
+        state.bombs = [];
+        state.blasts = [];
+        state.history = [];
+        document.getElementById('winOverlay').classList.add('hidden');
+        updateUI();
+      }
+
+      function resizeCanvas() {
+        const rect = boardWrapper.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(300, Math.floor(rect.height * dpr));
+      }
+
+      function getGeom() {
+        const size = Math.min(canvas.width, canvas.height);
+        const pad = size * 0.04;
+        const gap = size * 0.008;
+        const cell = (size - pad * 2 - gap * (GRID - 1)) / GRID;
+        return { originX: pad, originY: pad, cell, gap };
+      }
+
+      function render() {
+        const g = getGeom();
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#070b13';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const validMoves = state.winner === null ? getValidMoves(state.turn) : [];
+
+        for (let r = 0; r < GRID; r++) {
+          for (let c = 0; c < GRID; c++) {
+            const x = g.originX + c * (g.cell + g.gap);
+            const y = g.originY + r * (g.cell + g.gap);
+            ctx.fillStyle = r === 0 ? 'rgba(0,229,255,0.08)' : r === GRID - 1 ? 'rgba(245,158,11,0.08)' : '#0f1726';
+            ctx.fillRect(x, y, g.cell, g.cell);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+            ctx.strokeRect(x, y, g.cell, g.cell);
+
+            if (state.modeAction === 'move' && validMoves.some(m => m.r === r && m.c === c)) {
+              ctx.fillStyle = 'rgba(132, 204, 22, 0.22)';
+              ctx.fillRect(x + 3, y + 3, g.cell - 6, g.cell - 6);
+            }
+
+            const w = state.walls.get(`${r},${c}`);
+            if (w) {
+              ctx.fillStyle = w.hp === 2 ? '#d97706' : '#b45309';
+              ctx.fillRect(x + 4, y + 4, g.cell - 8, g.cell - 8);
+              ctx.strokeStyle = '#fde68a';
+              ctx.lineWidth = 2;
+              ctx.strokeRect(x + 4, y + 4, g.cell - 8, g.cell - 8);
+              ctx.fillStyle = '#fff';
+              ctx.font = `bold ${g.cell * 0.28}px "Chakra Petch", sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(`${w.hp}PV`, x + g.cell / 2, y + g.cell / 2);
+            }
+          }
+        }
+
+        // Explosions
+        for (let i = state.blasts.length - 1; i >= 0; i--) {
+          const bl = state.blasts[i];
+          bl.life -= 0.02;
+          if (bl.life <= 0) { state.blasts.splice(i, 1); continue; }
+          const x = g.originX + bl.c * (g.cell + g.gap);
+          const y = g.originY + bl.r * (g.cell + g.gap);
+          ctx.fillStyle = `rgba(251, 191, 36, ${Math.min(0.85, bl.life * 1.5)})`;
+          ctx.fillRect(x + 2, y + 2, g.cell - 4, g.cell - 4);
+        }
+
+        // Bombes
+        state.bombs.forEach(b => {
+          const cx = g.originX + (b.c + 0.5) * (g.cell + g.gap);
+          const cy = g.originY + (b.r + 0.5) * (g.cell + g.gap);
+          ctx.font = `${g.cell * 0.55}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('💣', cx, cy);
+          ctx.fillStyle = '#fb7185';
+          ctx.font = `bold ${g.cell * 0.28}px "Chakra Petch", sans-serif`;
+          ctx.fillText(String(b.timer), cx + g.cell * 0.26, cy - g.cell * 0.24);
+        });
+
+        // Survol
+        if (state.winner === null && state.hover) {
+          const { r, c } = state.hover;
+          if (r >= 0 && r < GRID && c >= 0 && c < GRID) {
+            const x = g.originX + c * (g.cell + g.gap);
+            const y = g.originY + r * (g.cell + g.gap);
+            ctx.strokeStyle = state.modeAction === 'bomb' ? '#fb7185' : '#fbbf24';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(x + 2, y + 2, g.cell - 4, g.cell - 4);
+          }
+        }
+
+        // Joueurs
+        state.players.forEach((p, idx) => {
+          const cx = g.originX + (p.c + 0.5) * (g.cell + g.gap);
+          const cy = g.originY + (p.r + 0.5) * (g.cell + g.gap);
+          ctx.save();
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = state.turn === idx && state.winner === null ? 18 : 6;
+          ctx.beginPath();
+          ctx.arc(cx, cy, g.cell * 0.42, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
+          ctx.fill();
+          ctx.lineWidth = state.turn === idx ? 2.5 : 1.5;
+          ctx.strokeStyle = p.color;
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.font = `${g.cell * 0.58}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(p.emoji, cx, cy + 1);
+          ctx.restore();
+        });
+
+        // Particules
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.x += pt.vx * 0.016;
+          pt.y += pt.vy * 0.016;
+          pt.life -= 0.016;
+          if (pt.life <= 0) { state.particles.splice(i, 1); continue; }
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+          ctx.restore();
+        }
+      }
+
+      function pointerToGrid(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const sx = canvas.width / Math.max(1, rect.width);
+        const sy = canvas.height / Math.max(1, rect.height);
+        const x = (clientX - rect.left) * sx;
+        const y = (clientY - rect.top) * sy;
+        const g = getGeom();
+        const step = g.cell + g.gap;
+        return { c: Math.floor((x - g.originX) / step), r: Math.floor((y - g.originY) / step) };
+      }
+
+      canvas.addEventListener('mousemove', e => { state.hover = pointerToGrid(e.clientX, e.clientY); });
+      canvas.addEventListener('mouseleave', () => { state.hover = null; });
+      canvas.addEventListener('click', e => {
+        sfx.unlock();
+        const cell = pointerToGrid(e.clientX, e.clientY);
+        if (state.modeAction === 'wall') doWall(cell.r, cell.c);
+        else if (state.modeAction === 'bomb') doBomb(cell.r, cell.c);
+        else doMove(cell.r, cell.c);
+      });
+
+      document.querySelectorAll('.pad-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.unlock();
+          const [dr, dc] = btn.dataset.dir.split(',').map(Number);
+          const p = state.players[state.turn];
+          doMove(p.r + dr, p.c + dc);
+        });
+      });
+
+      window.addEventListener('keydown', e => {
+        if (state.winner !== null) return;
+        const p = state.players[state.turn];
+        const map = {
+          ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
+          w: [-1, 0], s: [1, 0], a: [0, -1], d: [0, 1],
+          z: [-1, 0], q: [0, -1]
+        };
+        if (map[e.key]) {
+          e.preventDefault();
+          sfx.unlock();
+          const [dr, dc] = map[e.key];
+          doMove(p.r + dr, p.c + dc);
+        }
+      });
+
+      function buildPickers() {
+        const p1w = document.getElementById('p1EmojiPicker');
+        const p2w = document.getElementById('p2EmojiPicker');
+        p1w.innerHTML = '';
+        p2w.innerHTML = '';
+        P1_EMOJIS.forEach(em => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'emoji-btn' + (state.players[0].emoji === em ? ' active-p1' : '');
+          b.textContent = em;
+          b.onclick = () => { state.players[0].emoji = em; buildPickers(); updateUI(); };
+          p1w.appendChild(b);
+        });
+        P2_EMOJIS.forEach(em => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'emoji-btn' + (state.players[1].emoji === em ? ' active-p2' : '');
+          b.textContent = em;
+          b.onclick = () => { state.players[1].emoji = em; buildPickers(); updateUI(); };
+          p2w.appendChild(b);
+        });
+      }
+
+      function updateUI() {
+        const p1 = state.players[0];
+        const p2 = state.players[1];
+
+        document.getElementById('p1Avatar').textContent = p1.emoji;
+        document.getElementById('p2Avatar').textContent = p2.emoji;
+        document.getElementById('p1Score').textContent = `${scores.p1} W`;
+        document.getElementById('p2Score').textContent = `${scores.p2} W`;
+        document.getElementById('roundLabel').textContent = `Manche ${scores.round}`;
+
+        document.getElementById('p1Bombs').textContent = String(MAX_BOMBS - state.bombs.filter(b => b.owner === 0).length);
+        document.getElementById('p2Bombs').textContent = String(MAX_BOMBS - state.bombs.filter(b => b.owner === 1).length);
+        document.getElementById('p1WallsCount').textContent = String(p1.wallsPlaced);
+        document.getElementById('p2WallsCount').textContent = String(p2.wallsPlaced);
+
+        const isP1 = state.turn === 0;
+        const label = document.getElementById('turnLabel');
+        const dot = document.getElementById('turnDot');
+        label.textContent = isP1 ? 'Tour du Joueur 1' : 'Tour du Joueur 2';
+        label.className = `font-arcade text-sm sm:text-base font-bold uppercase tracking-wider ${isP1 ? 'text-cyan-300' : 'text-amber-300'}`;
+        dot.className = `w-3 h-3 rounded-full ${isP1 ? 'bg-cyan-400 shadow-[0_0_10px_#00e5ff]' : 'bg-amber-400 shadow-[0_0_10px_#f59e0b]'}`;
+
+        const badge = document.getElementById('modeBadge');
+        badge.textContent = state.modeAction === 'bomb' ? 'BOMBE' : state.modeAction === 'wall' ? 'MUR' : 'DÉPLACEMENT';
+
+        document.getElementById('cardP1').style.opacity = isP1 ? '1' : '0.72';
+        document.getElementById('cardP2').style.opacity = !isP1 ? '1' : '0.72';
+
+        const log = document.getElementById('historyLog');
+        log.innerHTML = state.history.length
+          ? state.history.map(h => `<div class="px-2.5 py-1.5 rounded-lg bg-slate-950/75 border border-slate-800/80 text-slate-200">${h}</div>`).join('')
+          : '<div class="text-slate-500 italic">Pose des murs et fais sauter les lignes !</div>';
+      }
+
+      document.getElementById('btnModeMove').onclick = () => { state.modeAction = 'move'; updateUI(); };
+      document.getElementById('btnModeWall').onclick = () => { state.modeAction = 'wall'; updateUI(); };
+      document.getElementById('btnModeBomb').onclick = () => { state.modeAction = 'bomb'; updateUI(); };
+      document.getElementById('btnRestart').onclick = resetRound;
+      document.getElementById('btnPlayAgain').onclick = resetRound;
+      document.getElementById('btnResetScores').onclick = () => {
+        scores = { p1: 0, p2: 0, round: 1 };
+        localStorage.setItem(SCORE_KEY, JSON.stringify(scores));
+        resetRound();
+      };
+      document.getElementById('btnRules').onclick = () => document.getElementById('rulesModal').classList.remove('hidden');
+      document.getElementById('btnCloseRules').onclick = () => document.getElementById('rulesModal').classList.add('hidden');
+      document.getElementById('btnSound').onclick = () => {
+        sfx.enabled = !sfx.enabled;
+        sfx.unlock();
+        document.getElementById('btnSound').textContent = sfx.enabled ? '🔊 Son' : '🔇 Muet';
+      };
+
+      window.addEventListener('resize', resizeCanvas);
+      buildPickers();
+      resizeCanvas();
+      resetRound();
+
+      function loop() {
+        render();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

@@ -1,8 +1,8 @@
-# Block Wall — version web de test
+# Wall Games
 
-La version web reprend intégralement le fichier HTML fourni. Ouvrir `index.html` dans un navigateur ou servir ce dossier avec un serveur HTTP. Le jeu charge Tailwind et les polices depuis des services externes : une connexion est nécessaire pour obtenir l'apparence prévue.
+Le menu principal donne accès à Wall Block, Bomb Wall et Portal Quoridor. Ouvrir `index.html` ou servir ce dossier avec un serveur HTTP. Les trois jeux web utilisent Tailwind et des polices externes : une connexion est nécessaire pour leur apparence prévue. Les deux jeux supplémentaires reprennent les fichiers HTML fournis.
 
-Le fichier fourni propose deux modes : solo contre l'ordinateur et deux joueurs sur le même appareil. Il permet de choisir des murs illimités ou dix murs, la difficulté de l'IA et les émoticônes des joueurs. Cette version web ne comporte pas de mode quatre joueurs. L'application Android est un projet distinct et n'est pas modifiée par ce remplacement.
+L’application Android est native (Kotlin/Compose/Canvas) et fonctionne hors ligne. Les deux nouveaux duels sont des adaptations natives de leurs règles principales, avec une interface simplifiée : ils ne reproduisent pas encore tous les détails visuels, les animations, les sons, les scores et les réglages des versions web.
 
 ## Tests
 

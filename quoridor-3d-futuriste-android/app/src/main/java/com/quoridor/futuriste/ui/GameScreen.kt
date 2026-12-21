@@ -60,7 +60,7 @@ private val emojiChoices = listOf("♟️", "👑", "🔥", "⚡", "💀", "🐺
 
 /** Adaptation native de la page Wall Block : mêmes commandes et même organisation. */
 @Composable
-fun GameScreen(viewModel: GameViewModel, reduceAnimations: Boolean) {
+fun GameScreen(viewModel: GameViewModel, reduceAnimations: Boolean, onMenu: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showRules by remember { mutableStateOf(false) }
     var soundOn by remember { mutableStateOf(viewModel.sound.enabled) }
@@ -78,6 +78,7 @@ fun GameScreen(viewModel: GameViewModel, reduceAnimations: Boolean) {
                 .border(1.dp, Color(0xFF334155), RoundedCornerShape(10.dp))
                 .horizontalScroll(rememberScrollState()).padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                SiteButton("← Menu", onClick = onMenu)
                 Text("WB", color = Cyan, fontFamily = ChakraPetch, fontWeight = FontWeight.Bold,
                     fontSize = 16.sp, modifier = Modifier.padding(horizontal = 4.dp))
                 Column(Modifier.padding(end = 4.dp)) {

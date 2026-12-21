@@ -18,7 +18,7 @@ async function openPage() {
   }));
   await page.route('https://fonts.googleapis.com/**', route => route.abort());
   await page.route('https://fonts.gstatic.com/**', route => route.abort());
-  await page.goto(pathToFileURL(path.resolve('index.html')).href);
+  await page.goto(pathToFileURL(path.resolve('jeux/wall-block.html')).href);
   return {page, errors};
 }
 
@@ -57,6 +57,23 @@ test('modes, murs et choix des pions', async () => {
   assert.equal((await page.locator('#wallOrientBadge').textContent()).trim(), 'VERTICAL');
   await page.locator('#p1EmojiPicker button').nth(1).click();
   assert.equal(await page.locator('#p1Avatar').textContent(), '👑');
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('menu : chaque jeu s’ouvre et permet de revenir', async () => {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('https://cdn.tailwindcss.com/**', route => route.fulfill({contentType:'text/javascript',body:'document.write("<style>.hidden{display:none!important}#boardWrapper{width:400px;height:400px}</style>")'}));
+  await page.route('https://fonts.googleapis.com/**', route => route.abort());
+  await page.goto(pathToFileURL(path.resolve('index.html')).href);
+  for (const [name, title] of [['Wall Block', 'WALL'], ['Bomb Wall', 'BOMB'], ['Portal Quoridor', 'PORTAL']]) {
+    await page.getByRole('link', {name: new RegExp(name, 'i')}).click();
+    assert.match(await page.title(), new RegExp(title, 'i'));
+    await page.getByRole('link', {name: /Menu des jeux/}).click();
+    assert.match(await page.title(), /Wall Games/);
+  }
   assert.deepEqual(errors, []);
   await page.close();
 });

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 // Test the supplied game's actual rule functions without running the UI.
-const html = fs.readFileSync('index.html', 'utf8');
+const html = fs.readFileSync('jeux/wall-block.html', 'utf8');
 const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)?.[1];
 assert.ok(script, 'Le script du jeu doit être présent');
 const start = script.indexOf('function isWallBlockingStep(');
