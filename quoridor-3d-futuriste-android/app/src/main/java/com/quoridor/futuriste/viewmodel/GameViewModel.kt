@@ -39,7 +39,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     val sound = SoundManager()
 
-    private val _state = MutableStateFlow(GameState.initial(GameMode.TWO_PLAYERS).copy(stats = loadStats()))
+    private val _state = MutableStateFlow(GameState.initial(GameMode.VS_AI).copy(stats = loadStats()))
     val state: StateFlow<GameState> = _state.asStateFlow()
 
     private val undoStack = ArrayDeque<GameState>()
@@ -144,7 +144,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 history = s.history + wallDescription(s.currentPlayer, preview),
                 stats = recordWall(s.stats),
                 previewWall = null,
-                wallMode = false,
+                wallMode = true,
                 toast = null,
                 lastMove = LastMove(s.currentPlayer, s.pawns[s.currentPlayer], s.pawns[s.currentPlayer], preview)
             )
@@ -201,9 +201,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val next = (s.currentPlayer + 1) % s.playerCount
         _state.value = s.copy(
             currentPlayer = next,
-            wallMode = false,
+            wallMode = s.wallMode,
             previewWall = null,
-            validMoves = QuoridorRules.legalMoves(s.pawns, s.walls, next)
+            validMoves = if (s.wallMode) emptyList() else QuoridorRules.legalMoves(s.pawns, s.walls, next)
         )
         maybeTriggerAi()
     }
@@ -214,7 +214,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         aiJob?.cancel()
         _state.value = s.copy(aiThinking = true)
         aiJob = viewModelScope.launch {
-            delay(650)
+            delay(340)
             val cur = _state.value
             if (cur.mode != GameMode.VS_AI || cur.currentPlayer != 1 || cur.winner != null) return@launch
             when (val action = AiPlayer.chooseAction(cur.pawns, cur.walls, ai = 1, human = 0,

@@ -1,6 +1,6 @@
 # Wall Block — Android
 
-Application Android native Kotlin et Jetpack Compose, hors ligne, sans WebView ni permission réseau. Android 8.0 (API 26) minimum. Le jeu utilise le mode paysage, avec le plateau au centre et les joueurs de part et d’autre. Deux modes : solo contre l'ordinateur et deux joueurs sur le même appareil. Dans les réglages, choisir la difficulté, les pions et les murs illimités ou limités à dix par joueur. Le pion peut sauter un adversaire et les murs ne doivent couper aucun chemin.
+Application Android native Kotlin et Jetpack Compose, hors ligne, sans WebView ni permission réseau. Android 8.0 (API 26) minimum. Le jeu utilise le mode paysage, avec le plateau au centre et les joueurs de part et d’autre. Deux modes : solo contre l'ordinateur et deux joueurs sur le même appareil. Les boutons en haut permettent de choisir la difficulté et les murs illimités ou limités à dix par joueur. Les pions se choisissent directement dans chaque panneau. Le pion peut sauter un adversaire et les murs ne doivent couper aucun chemin.
 
 ## Ouvrir et exécuter
 
@@ -17,8 +17,8 @@ Pour les tests unitaires : `./gradlew testDebugUnitTest`. GitHub Actions lance c
 
 ## Utilisation
 
-Choisir un mode, toucher une case lumineuse ou sélectionner l'orientation d'un mur, toucher une intersection puis confirmer. Le bouton Annuler le coup revient en arrière ; en solo il revient avant le tour de l'ordinateur. Le son peut être coupé. Le réglage Android d'échelle d'animation à zéro désactive les animations du jeu.
+Choisir un mode, toucher une case lumineuse ou choisir « Poser Mur », éventuellement pivoter le mur, puis toucher une intersection pour le poser. Le bouton Annuler le coup revient en arrière ; en solo il revient avant le tour de l'ordinateur. Le son peut être coupé. Le réglage Android d'échelle d'animation à zéro désactive les animations du jeu.
 
-Police Orbitron par The Orbitron Project Authors, sous licence SIL Open Font License 1.1 (voir `OFL.txt`).
+Police Chakra Petch sous licence SIL Open Font License 1.1 (voir `OFL-ChakraPetch.txt`).
 
 Les scores sont conservés sur l’appareil. L’historique est lié à la partie en cours. Les graphismes et contrôles sont une adaptation native Compose du fichier web fourni, et non un WebView.

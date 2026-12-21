@@ -8,30 +8,33 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.quoridor.futuriste.R
 
-/** Police Orbitron (sci-fi), comme dans le prototype web. */
-val Orbitron = FontFamily(Font(R.font.orbitron))
+/** Chakra Petch, la police des titres utilisée par le site Wall Block. */
+val ChakraPetch = FontFamily(
+    Font(R.font.chakra_regular, FontWeight.Normal),
+    Font(R.font.chakra_bold, FontWeight.Bold)
+)
 
 val Typography = Typography(
     displayLarge = TextStyle(
-        fontFamily = Orbitron,
+        fontFamily = ChakraPetch,
         fontWeight = FontWeight.Black,
         fontSize = 30.sp,
         letterSpacing = 1.5.sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = Orbitron,
+        fontFamily = ChakraPetch,
         fontWeight = FontWeight.Bold,
         fontSize = 20.sp,
         letterSpacing = 1.sp
     ),
     titleLarge = TextStyle(
-        fontFamily = Orbitron,
+        fontFamily = ChakraPetch,
         fontWeight = FontWeight.Bold,
         fontSize = 16.sp,
         letterSpacing = 0.8.sp
     ),
     titleMedium = TextStyle(
-        fontFamily = Orbitron,
+        fontFamily = ChakraPetch,
         fontWeight = FontWeight.Bold,
         fontSize = 13.sp,
         letterSpacing = 0.6.sp
@@ -45,13 +48,13 @@ val Typography = Typography(
         fontSize = 13.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = Orbitron,
+        fontFamily = ChakraPetch,
         fontWeight = FontWeight.Bold,
         fontSize = 11.sp,
         letterSpacing = 0.8.sp
     ),
     labelMedium = TextStyle(
-        fontFamily = Orbitron,
+        fontFamily = ChakraPetch,
         fontWeight = FontWeight.Bold,
         fontSize = 9.sp,
         letterSpacing = 1.2.sp

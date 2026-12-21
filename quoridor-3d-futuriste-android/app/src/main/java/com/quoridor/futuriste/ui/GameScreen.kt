@@ -1,37 +1,28 @@
 package com.quoridor.futuriste.ui
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Undo
-import androidx.compose.material.icons.filled.VolumeOff
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,258 +33,236 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.quoridor.futuriste.model.AiDifficulty
 import com.quoridor.futuriste.model.GameMode
 import com.quoridor.futuriste.model.GameState
-import com.quoridor.futuriste.model.PlayerInfo
+import com.quoridor.futuriste.model.Orientation
 import com.quoridor.futuriste.model.Players
 import com.quoridor.futuriste.model.QuoridorRules
-import com.quoridor.futuriste.ui.theme.AccentGreenDark
-import com.quoridor.futuriste.ui.theme.AccentGreenShadow
-import com.quoridor.futuriste.ui.theme.NeonBlue
-import com.quoridor.futuriste.ui.theme.PanelDark
-import com.quoridor.futuriste.ui.theme.TextMuted
-import com.quoridor.futuriste.ui.theme.TextPrimary
+import com.quoridor.futuriste.ui.theme.ChakraPetch
 import com.quoridor.futuriste.viewmodel.GameViewModel
 
-/** Écran de jeu : HUD, panneaux joueurs, plateau 9x9, contrôles et victoire. */
+private val Cyan = Color(0xFF00E5FF)
+private val Amber = Color(0xFFF59E0B)
+private val Lime = Color(0xFF84CC16)
+private val Surface = Color(0xFF111827)
+private val Muted = Color(0xFF94A3B8)
+private val emojiChoices = listOf("♟️", "👑", "🔥", "⚡", "💀", "🐺", "🛡️", "🎯", "💣", "🚀", "🐉", "🦁")
+
+/** Adaptation native de la page Wall Block : mêmes commandes et même organisation. */
 @Composable
-fun GameScreen(
-    viewModel: GameViewModel,
-    onBack: () -> Unit,
-    reduceAnimations: Boolean
-) {
+fun GameScreen(viewModel: GameViewModel, reduceAnimations: Boolean) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var soundOn by remember { mutableStateOf(viewModel.sound.enabled) }
-    var showSettings by remember { mutableStateOf(false) }
-    var showStats by remember { mutableStateOf(false) }
     var showRules by remember { mutableStateOf(false) }
+    var soundOn by remember { mutableStateOf(viewModel.sound.enabled) }
+    var showDifficulty by remember { mutableStateOf(false) }
 
-    SciFiBackground {
-        Column(Modifier.fillMaxSize().padding(6.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                HudButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = TextPrimary)
+    fun configure(mode: GameMode = state.mode, difficulty: AiDifficulty = state.difficulty,
+                  limit: Int? = state.wallLimit, avatars: List<String> = state.avatars) {
+        viewModel.configure(mode, difficulty, limit, avatars)
+    }
+
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF090D16), Color(0xFF111827), Color(0xFF090D16))))) {
+        Column(Modifier.fillMaxSize().padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // En-tête défilant sur les petits téléphones : toutes les options du site restent accessibles.
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Surface)
+                .border(1.dp, Color(0xFF334155), RoundedCornerShape(10.dp))
+                .horizontalScroll(rememberScrollState()).padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("WB", color = Cyan, fontFamily = ChakraPetch, fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp, modifier = Modifier.padding(horizontal = 4.dp))
+                Column(Modifier.padding(end = 4.dp)) {
+                    Text("WALL BLOCK // QUORIDOR", color = Color.White, fontFamily = ChakraPetch, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+                    Text("STRATÉGIE 9×9 · MURS & SAUTS", color = Muted, fontSize = 8.sp, maxLines = 1)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.Center) {
-                    if (state.aiThinking) CircularProgressIndicator(color = NeonBlue, strokeWidth = 2.dp,
-                        modifier = Modifier.size(14.dp))
-                    Text(noticeText(state), color = if (state.toast != null) Color(0xFFFB7185) else TextMuted,
-                        fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                        maxLines = 2, modifier = Modifier.padding(horizontal = 4.dp))
+                SiteButton("1J vs IA", selected = state.mode == GameMode.VS_AI, onClick = { configure(mode = GameMode.VS_AI) })
+                SiteButton("2 Joueurs", selected = state.mode == GameMode.TWO_PLAYERS, onClick = { configure(mode = GameMode.TWO_PLAYERS) }, accent = Amber)
+                Box {
+                    SiteButton("IA : ${state.difficulty.label}", onClick = { showDifficulty = true })
+                    DropdownMenu(expanded = showDifficulty, onDismissRequest = { showDifficulty = false }) {
+                        AiDifficulty.entries.forEach { difficulty ->
+                            DropdownMenuItem(text = { Text("IA : ${difficulty.label}") }, onClick = {
+                                configure(difficulty = difficulty); showDifficulty = false
+                            })
+                        }
+                    }
                 }
-                HudButton(onClick = { showSettings = true }) {
-                    Icon(Icons.Filled.Settings, contentDescription = "Réglages", tint = TextPrimary)
-                }
-                HudButton(onClick = {
-                    soundOn = !soundOn
-                    viewModel.sound.enabled = soundOn
+                SiteButton("Murs ∞", selected = state.wallLimit == null, accent = Amber, onClick = { configure(limit = null) })
+                SiteButton("10 Murs", selected = state.wallLimit == 10, onClick = { configure(limit = 10) })
+                SiteButton("Règles", onClick = { showRules = true })
+                SiteButton(if (soundOn) "🔊 Son" else "🔇 Muet", onClick = {
+                    soundOn = !soundOn; viewModel.sound.enabled = soundOn
                     if (soundOn) viewModel.sound.playMove()
-                }) {
-                    Icon(if (soundOn) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff,
-                        contentDescription = "Son", tint = TextPrimary)
-                }
+                })
             }
+
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                // Réserver la même place aux joueurs afin de centrer le plateau.
-                val boardSize = minOf(maxHeight, maxWidth * 0.46f, (maxWidth - 260.dp).coerceAtLeast(0.dp))
-                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(
-                        modifier = Modifier.weight(1f).fillMaxHeight().testTag("joueur-gauche")
-                            .verticalScroll(rememberScrollState()).padding(end = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        PlayerPanelFor(0, state, viewModel, Modifier.fillMaxWidth())
-                        if (state.playerCount == 4) PlayerPanelFor(2, state, viewModel, Modifier.fillMaxWidth())
-                        NeonButton(text = "⟲  ANNULER LE COUP", onClick = viewModel::undo,
-                            enabled = viewModel.canUndo(), fill = Color(0xFF1E293B), edge = Color(0xFF020617),
-                            content = TextMuted, modifier = Modifier.fillMaxWidth(), fontSize = 10.sp)
-                        NeonButton(text = "✦  NOUVELLE PARTIE", onClick = { viewModel.newGame(state.mode) },
-                            enabled = true, fill = AccentGreenDark, edge = AccentGreenShadow,
-                            content = Color(0xFFECFDF5), modifier = Modifier.fillMaxWidth(), fontSize = 10.sp)
+                val availableHeight = maxHeight
+                val boardSide = minOf((maxHeight - 32.dp).coerceAtLeast(0.dp), maxWidth * 0.48f,
+                    (maxWidth - 260.dp).coerceAtLeast(0.dp))
+                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1f).fillMaxHeight().testTag("joueur-gauche")
+                        .verticalScroll(rememberScrollState()).padding(end = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        PlayerCard(state, 0, onAvatar = { avatar ->
+                            configure(avatars = state.avatars.toMutableList().apply { this[0] = avatar })
+                        })
+                        SiteCard {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Caption("ACTION MUR")
+                                Caption(if (state.orientation == Orientation.HORIZONTAL) "HORIZONTAL" else "VERTICAL", Amber)
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                SiteButton("♟ Déplacer", selected = !state.wallMode, modifier = Modifier.weight(1f), onClick = viewModel::cancelWall)
+                                SiteButton("🧱 Poser Mur", selected = state.wallMode, accent = Amber, modifier = Modifier.weight(1f), onClick = { viewModel.setOrientation(state.orientation) })
+                            }
+                            SiteButton("↻ Pivoter Mur", accent = Amber, modifier = Modifier.fillMaxWidth(), onClick = {
+                                viewModel.setOrientation(if (state.orientation == Orientation.HORIZONTAL) Orientation.VERTICAL else Orientation.HORIZONTAL)
+                            })
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                SiteButton("↶ Annuler", enabled = viewModel.canUndo(), modifier = Modifier.weight(1f), onClick = viewModel::undo)
+                                SiteButton("⟳ Reset", modifier = Modifier.weight(1f), onClick = { viewModel.newGame(state.mode) })
+                            }
+                        }
+                        StatsCard(state)
                     }
-                    BoardCanvas(state = state, reduceAnimations = reduceAnimations,
-                        onCellTap = viewModel::onCellTapped, onWallSlotTap = viewModel::onWallSlotTapped,
-                        modifier = Modifier.size(boardSize).testTag("plateau"))
-                    Column(
-                        modifier = Modifier.weight(1f).fillMaxHeight().testTag("joueur-droite")
-                            .verticalScroll(rememberScrollState()).padding(start = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        PlayerPanelFor(1, state, viewModel, Modifier.fillMaxWidth())
-                        if (state.playerCount == 4) PlayerPanelFor(3, state, viewModel, Modifier.fillMaxWidth())
-                        NeonButton(text = "HISTORIQUE & SCORES", onClick = { showStats = true },
-                            enabled = true, fill = Color(0xFF1E293B), edge = Color(0xFF020617),
-                            content = TextPrimary, modifier = Modifier.fillMaxWidth(), fontSize = 9.sp)
-                        NeonButton(text = "RÈGLES", onClick = { showRules = true },
-                            enabled = true, fill = Color(0xFF1E293B), edge = Color(0xFF020617),
-                            content = TextPrimary, modifier = Modifier.fillMaxWidth(), fontSize = 10.sp)
+                    Column(Modifier.size(width = boardSide, height = availableHeight),
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(Modifier.fillMaxWidth().height(28.dp).clip(RoundedCornerShape(7.dp))
+                            .background(Surface).border(1.dp, Color(0xFF334155), RoundedCornerShape(7.dp)).padding(horizontal = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text("● ", color = if (state.currentPlayer == 0) Cyan else Amber, fontSize = 11.sp)
+                            Text(turnLabel(state), color = if (state.currentPlayer == 0) Cyan else Amber,
+                                fontFamily = ChakraPetch, fontWeight = FontWeight.Bold, fontSize = 11.sp,
+                                maxLines = 1, modifier = Modifier.weight(1f))
+                        }
+                        BoardCanvas(state = state, reduceAnimations = reduceAnimations,
+                            onCellTap = viewModel::onCellTapped,
+                            onWallSlotTap = { row, col ->
+                                viewModel.onWallSlotTapped(row, col)
+                                viewModel.confirmWall()
+                            }, modifier = Modifier.size(boardSide).testTag("plateau"))
+                    }
+                    Column(Modifier.weight(1f).fillMaxHeight().testTag("joueur-droite")
+                        .verticalScroll(rememberScrollState()).padding(start = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        PlayerCard(state, 1, onAvatar = { avatar ->
+                            configure(avatars = state.avatars.toMutableList().apply { this[1] = avatar })
+                        })
+                        HistoryCard(state)
                     }
                 }
             }
         }
-        if (showSettings) GameSettingsDialog(state, onDismiss = { showSettings = false },
-            onApply = { mode, difficulty, limit, avatars ->
-                viewModel.configure(mode, difficulty, limit, avatars)
-                showSettings = false
-            })
-        if (showStats) GameStatsDialog(state, onDismiss = { showStats = false })
-        if (showRules) GameRulesDialog(onDismiss = { showRules = false })
-        state.winner?.let { winnerIndex ->
-            VictoryOverlay(winner = Players.info(winnerIndex).copy(name = playerDisplayName(state, winnerIndex)), reduceAnimations = reduceAnimations,
-                onNewGame = { viewModel.newGame(state.mode) })
+        if (showRules) GameRulesDialog { showRules = false }
+        state.winner?.let { winner ->
+            AlertDialog(onDismissRequest = {}, title = { Text(if (winner == 0) "Victoire Joueur 1 !" else if (state.mode == GameMode.VS_AI) "L’IA remporte la manche" else "Victoire Joueur 2 !") },
+                text = { Text("${state.avatars[winner]}  Partie terminée en ${state.history.size} coups.") },
+                confirmButton = { TextButton(onClick = { viewModel.newGame(state.mode) }) { Text("NOUVELLE MANCHE") } })
         }
     }
 }
 
 @Composable
-private fun PlayerPanelFor(
-    index: Int,
-    state: GameState,
-    viewModel: GameViewModel,
-    modifier: Modifier = Modifier
-) {
-    val info = Players.info(index)
-    val isActive = state.winner == null && state.currentPlayer == index
-    val wallsText = state.remainingWalls(index)?.toString() ?: "∞"
-    val distance = QuoridorRules.distanceToGoal(state.walls, state.pawns[index], index)
-    val humanTurn = isActive && !(state.mode == GameMode.VS_AI && index == 1)
-    if (!isActive) {
-        Row(
-            modifier = modifier.background(PanelDark, RoundedCornerShape(10.dp))
-                .border(1.dp, info.color.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+private fun SiteButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
+                       selected: Boolean = false, enabled: Boolean = true, accent: Color = Cyan) {
+    val shape = RoundedCornerShape(8.dp)
+    Box(modifier.height(30.dp).clip(shape)
+        .background(if (selected) accent.copy(alpha = .20f) else Color(0xFF0F172A))
+        .border(1.dp, if (selected) accent.copy(alpha = .85f) else Color(0xFF334155), shape)
+        .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+        Text(text, color = if (!enabled) Muted.copy(alpha = .5f) else if (selected) accent else Color(0xFFE2E8F0),
+            fontFamily = ChakraPetch, fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 1, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun SiteCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Surface)
+        .border(1.dp, Color(0xFF334155), RoundedCornerShape(10.dp)).padding(7.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp), content = content)
+}
+
+@Composable
+private fun Caption(text: String, color: Color = Muted) {
+    Text(text, color = color, fontFamily = ChakraPetch, fontWeight = FontWeight.Bold, fontSize = 9.sp, maxLines = 1)
+}
+
+@Composable
+private fun PlayerCard(state: GameState, player: Int, onAvatar: (String) -> Unit) {
+    val color = if (player == 0) Cyan else Amber
+    val name = if (player == 0) "JOUEUR 1" else if (state.mode == GameMode.VS_AI) "IA ${state.difficulty.label.uppercase()}" else "JOUEUR 2"
+    val distance = QuoridorRules.distanceToGoal(state.walls, state.pawns[player], player)
+    SiteCard {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Box(Modifier.size(30.dp).clip(RoundedCornerShape(7.dp)).background(color.copy(alpha = .15f))
+                .border(1.dp, color.copy(alpha = .6f), RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
+                Text(state.avatars[player], fontSize = 17.sp)
+            }
             Column(Modifier.weight(1f)) {
-                Text("${state.avatars[index]} ${playerDisplayName(state, index)}", color = info.color, fontSize = 12.sp, maxLines = 1)
-                Text("$distance pas", color = TextMuted, fontSize = 10.sp)
+                Caption(name, color)
+                Text(if (player == 0) "Objectif : haut ↑" else "Objectif : bas ↓", color = Muted, fontSize = 8.sp, maxLines = 1)
             }
-            Text(wallsText, color = info.color)
+            Caption("$distance pas", color)
         }
-        return
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Caption("MURS RESTANTS")
+            Caption(state.remainingWalls(player)?.toString() ?: "∞", color)
+        }
+        Caption(if (player == 0) "ÉMOJI PION J1" else "ÉMOJI PION J2 / IA")
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            emojiChoices.forEach { emoji ->
+                val selected = state.avatars[player] == emoji
+                Box(Modifier.size(32.dp).clip(RoundedCornerShape(7.dp)).background(if (selected) color.copy(alpha = .22f) else Color(0xFF020617))
+                    .border(1.dp, if (selected) color else Color(0xFF334155), RoundedCornerShape(7.dp))
+                    .semantics { contentDescription = "Pion ${player + 1} $emoji"; this.selected = selected }.clickable { onAvatar(emoji) },
+                    contentAlignment = Alignment.Center) { Text(emoji, fontSize = 18.sp) }
+            }
+        }
     }
-    PlayerPanel(
-        info = info.copy(name = playerDisplayName(state, index)),
-        isActive = isActive,
-        canConfirm = humanTurn && state.previewWall?.owner == index,
-        canCancel = humanTurn && (state.previewWall != null || state.wallMode),
-        orientation = state.orientation,
-        avatar = state.avatars[index], wallsText = wallsText, distance = distance,
-        onOrientation = viewModel::setOrientation,
-        onConfirm = viewModel::confirmWall,
-        onCancel = viewModel::cancelWall,
-        modifier = modifier
-    )
 }
 
-private fun modeLabel(mode: GameMode): String = when (mode) {
-    GameMode.VS_AI -> "1 JOUEUR VS ORDINATEUR"
-    GameMode.TWO_PLAYERS -> "2 JOUEURS"
-    GameMode.FOUR_PLAYERS -> "4 JOUEURS"
-}
-
-private fun playerDisplayName(state: GameState, index: Int): String =
-    if (state.mode == GameMode.VS_AI && index == 1) "IA ${state.difficulty.label}" else Players.info(index).name
-
-private fun noticeText(state: GameState): String = when {
-    state.winner != null -> "Partie terminée"
-    state.aiThinking -> "Ordinateur réfléchit…"
-    state.toast != null -> state.toast
-    state.previewWall != null -> "Mur prêt — confirmez ou annulez"
-    state.wallMode -> "Mode mur : choisissez une intersection"
-    else -> "Tour de ${playerDisplayName(state, state.currentPlayer)} · Murs ${state.wallLimit ?: "illimités"}"
-}
-
-/** Overlay de victoire avec halo pulsant aux couleurs du gagnant. */
 @Composable
-private fun VictoryOverlay(
-    winner: PlayerInfo,
-    reduceAnimations: Boolean,
-    onNewGame: () -> Unit
-) {
-    val pulse: Float = if (reduceAnimations) {
-        1f
-    } else {
-        val transition = rememberInfiniteTransition(label = "victoryPulse")
-        val p by transition.animateFloat(
-            initialValue = 0.75f,
-            targetValue = 1.15f,
-            animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-            label = "victoryPulse"
-        )
-        p
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.72f)),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .clip(RoundedCornerShape(22.dp))
-                .background(PanelDark.copy(alpha = 0.95f))
-                .border(1.5.dp, winner.color, RoundedCornerShape(22.dp))
-                .padding(horizontal = 28.dp, vertical = 26.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier
-                        .size((120 * pulse).dp)
-                        .background(
-                            Brush.radialGradient(
-                                listOf(winner.color.copy(alpha = 0.35f), Color.Transparent)
-                            ),
-                            RoundedCornerShape(60.dp)
-                        )
-                )
-                Icon(
-                    Icons.Filled.EmojiEvents,
-                    contentDescription = null,
-                    tint = winner.color,
-                    modifier = Modifier.size(56.dp)
-                )
-            }
-            Text(
-                "${winner.name.uppercase()} GAGNE !",
-                color = winner.color,
-                fontWeight = FontWeight.Black,
-                fontSize = 20.sp,
-                letterSpacing = 1.sp,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                "${winner.name} a atteint ${winner.goalLabel}.",
-                color = TextMuted,
-                fontSize = 13.sp,
-                textAlign = TextAlign.Center
-            )
-            NeonButton(
-                text = "NOUVELLE PARTIE",
-                onClick = onNewGame,
-                enabled = true,
-                fill = AccentGreenDark,
-                edge = AccentGreenShadow,
-                content = Color(0xFFECFDF5),
-                modifier = Modifier.fillMaxWidth(),
-                fontSize = 13.sp
-            )
+private fun StatsCard(state: GameState) {
+    SiteCard {
+        Caption("STATISTIQUES LOCALES")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column { Caption("VICTOIRES J1"); Text("${state.stats.p1Wins}", color = Cyan, fontSize = 14.sp) }
+            Column { Caption("VICTOIRES J2"); Text("${state.stats.p2Wins}", color = Amber, fontSize = 14.sp) }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column { Caption("PARTIES"); Text("${state.stats.games}", color = Color.White, fontSize = 14.sp) }
+            Column { Caption("MURS POSÉS"); Text("${state.stats.wallsPlaced}", color = Lime, fontSize = 14.sp) }
         }
     }
+}
+
+@Composable
+private fun HistoryCard(state: GameState) {
+    SiteCard {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Caption("JOURNAL TACTIQUE")
+            Caption("${state.history.size} coups")
+        }
+        if (state.history.isEmpty()) Text("La partie commence. À toi de jouer !", color = Muted, fontSize = 10.sp)
+        else state.history.asReversed().take(20).forEach { Text(it, color = Color(0xFFE2E8F0), fontSize = 10.sp) }
+    }
+}
+
+private fun turnLabel(state: GameState): String = when {
+    state.winner != null -> "Partie terminée"
+    state.aiThinking -> "L’IA calcule son coup..."
+    state.toast != null -> state.toast
+    state.currentPlayer == 0 -> "Tour du Joueur 1"
+    state.mode == GameMode.VS_AI -> "Tour de l’IA"
+    else -> "Tour du Joueur 2"
 }
