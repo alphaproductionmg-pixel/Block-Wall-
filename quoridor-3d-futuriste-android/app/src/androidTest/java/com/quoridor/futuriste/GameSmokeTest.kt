@@ -70,7 +70,7 @@ class GameSmokeTest {
         compose.onNodeWithContentDescription("Pion 1 👑").performScrollTo().performClick()
         compose.onNodeWithText("APPLIQUER").performClick()
         compose.onNodeWithText("Tour de Joueur 1 · Murs 10").assertIsDisplayed()
-        compose.onNodeWithText("👑").assertIsDisplayed()
+        compose.onNodeWithText("👑").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("plateau").assertIsDisplayed()
     }
 }
